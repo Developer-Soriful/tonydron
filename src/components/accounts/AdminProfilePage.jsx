@@ -1,6 +1,5 @@
 // src/components/AdminProfilePage.jsx (or wherever you want to put it)
-
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { FaEyeSlash } from 'react-icons/fa';
 import { IoEyeSharp } from 'react-icons/io5';
 import { Link } from 'react-router';
@@ -185,7 +184,7 @@ const AdminProfilePage = () => {
                         />
                         <button
                             type="submit"
-                            className="w-full bg-[#FFD100] hover:bg-yellow-600 text-[#333C4A] font-medium text-[13.6px] py-2 px-4 rounded-md mt-4"
+                            className="w-full bg-[#FFD100] hover:bg-[#ffd500f3] text-[#333C4A] font-medium text-[13.6px] py-2 px-4 rounded-md mt-4 cursor-pointer"
                         >
                             Change Password
                         </button>
