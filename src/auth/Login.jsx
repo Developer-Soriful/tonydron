@@ -1,10 +1,9 @@
 import { useState } from "react"
 import { IoMdEye, IoMdEyeOff } from "react-icons/io"
 import { Link, useNavigate } from "react-router"
-import { useAuth } from "../../context/AuthProvider"
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-
+import { useAuth } from "../../context/AuthProvider"
 const Login = () => {
     // this is for user 
     const { login } = useAuth()

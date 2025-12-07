@@ -4,8 +4,43 @@ import { FaArrowDownLong } from "react-icons/fa6"
 import RequestsOverTimeChart from "./dashboard/RequestsOverTimeChart"
 import ResponseRateChart from "./dashboard/ResponseRateChart"
 import RecentActivityFeed from "./dashboard/RecentActivityFeed"
+import { useEffect, useState } from "react"
+import api from "../services/api"
+import { images } from "../constans/images"
 
 const Dasboard = () => {
+    // this is for all of the data set state 
+    const [overviewData, setOverviewData] = useState([])
+    // this api call for dashboard overview
+    useEffect(() => {
+        const UsersData = async () => {
+            const res = await api.get('/dashboard/overview')
+            setOverviewData(res)
+        }
+        UsersData()
+    }, [])
+    // this is for Users data convert object to array 
+    const UsersData = Object.values(overviewData)
+    const titles = [
+        "Total Users",
+        "Active Providers",
+        "Ongoing Requests",
+        "Completed Requests",
+    ];
+    const icons = [
+        images.user,
+        images.protected_done,
+        images.icon,
+        images.checked
+    ]
+
+    const finalData = UsersData.map((item, index) => ({
+        ...item,
+        title: titles[index],
+        icon: icons[index],
+    }));
+
+
     return (
         <div>
             <div className="pb-6 flex justify-between">
@@ -22,7 +57,7 @@ const Dasboard = () => {
             {/* dashboard overview details */}
             <div className="flex justify-between gap-6 ">
                 {
-                    dashboard_overview.map(data => {
+                    finalData.map(data => {
                         return <div key={data.id} className=" flex justify-between items-start bg-[#fff] w-full p-6 dashboard_overview_layout">
                             <div className="flex flex-col gap-[9px]">
                                 <h2 className="dashboard_overview_first_text">{data.title}</h2>

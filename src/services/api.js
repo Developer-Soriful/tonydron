@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'https://approval-switch-huntington-layout.trycloudflare.com/api';
+const API_BASE_URL = 'https://invention-phantom-particle-consultant.trycloudflare.com/api';
 
 const api = axios.create({
     baseURL: API_BASE_URL,

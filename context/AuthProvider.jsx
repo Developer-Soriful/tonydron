@@ -1,8 +1,7 @@
-import { useState, useContext, createContext, useEffect } from "react";
+import { useState, useContext, useEffect } from "react";
 import api from "../src/services/api";
 import { toast } from "react-toastify";
-
-const AuthContext = createContext();
+import { AuthContext } from "./AuthContext";
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -11,12 +10,11 @@ export const useAuth = () => {
     }
     return context;
 };
-
 const AuthProvider = ({ children }) => {
     // ==================== STATE DECLARATIONS ====================
     const [user, setUser] = useState(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
     // ==================== TOAST HELPERS ====================
@@ -69,9 +67,11 @@ const AuthProvider = ({ children }) => {
             if (response.status === 200 && response.data) {
                 setUser(response.data);
                 setIsAuthenticated(true);
+                setLoading(false);
                 showSuccess('User data loaded successfully');
                 return response.data;
             } else {
+                setLoading(false);
                 showError('Failed to load user data: Invalid response format');
                 return null;
             }
@@ -93,6 +93,7 @@ const AuthProvider = ({ children }) => {
 
             setIsAuthenticated(false);
             setUser(null);
+            setLoading(false);
             return null;
         }
     };
@@ -208,6 +209,7 @@ const AuthProvider = ({ children }) => {
             } catch (error) {
                 toast.dismiss(loadingToast);
                 showError('Authentication check failed');
+                setLoading(false);
             }
         } else {
             setIsAuthenticated(false);

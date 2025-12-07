@@ -16,20 +16,28 @@ import SentOtp from "../auth/SentOtp";
 import Verification_Success from "../auth/Verification_Success";
 import VerifyOtp from "../auth/VerifyOtp";
 
+import ProtectedRoute from "./ProtectedRoute";
+
 export const router = createBrowserRouter([
     {
         path: "/",
-        Component: App,
+        element: <ProtectedRoute />,
         children: [
-            { index: true, Component: Dasboard },
-            { path: "/user", Component: Users },
-            { path: "/request", Component: Request },
-            { path: "/account", Component: AdminProfilePage },
-            { path: "/block-accounts", Component: BlockAccount },
-            { path: "/location-monitoring", Component: Location_Monitoring },
-            { path: "/notification", Component: Notifications },
+            {
+                element: <App />,
+                children: [
+                    { index: true, Component: Dasboard },
+                    { path: "/user", Component: Users },
+                    { path: "/request", Component: Request },
+                    { path: "/account", Component: AdminProfilePage },
+                    { path: "/block-accounts", Component: BlockAccount },
+                    { path: "/location-monitoring", Component: Location_Monitoring },
+                    { path: "/notification", Component: Notifications },
+                ]
+            }
         ]
     },
+
     { path: "login", Component: Login },
     { path: "forget", Component: Forget },
     { path: "ongoing-otp", Component: OngoingOtp },
@@ -38,4 +46,4 @@ export const router = createBrowserRouter([
     { path: "sent-otp", Component: SentOtp },
     { path: "verify-otp", Component: VerifyOtp },
     { path: "verify-success", Component: Verification_Success },
-])  
+]);
