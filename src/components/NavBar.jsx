@@ -1,82 +1,86 @@
 import { LuSearch } from "react-icons/lu"
 import { useNavigate } from "react-router"
 import { useState, useEffect } from "react"
-import NotificationService from "../services/notificationService"
 
 const NavBar = () => {
     const navigate = useNavigate()
     const [showNotifications, setShowNotifications] = useState(false)
-    const [notifications, setNotifications] = useState([])
-    const [unreadCount, setUnreadCount] = useState(0)
+    const [notifications, setNotifications] = useState([
+        {
+            id: 1,
+            title: "New help request received",
+            message: "John Doe needs assistance with room cleaning",
+            type: "help_request",
+            isRead: false,
+            createdAt: new Date(Date.now() - 2 * 60000)
+        },
+        {
+            id: 2,
+            title: "Task completed",
+            message: "Room 201 has been successfully cleaned",
+            type: "task_completed",
+            isRead: false,
+            createdAt: new Date(Date.now() - 15 * 60000)
+        },
+        {
+            id: 3,
+            title: "Maintenance reminder",
+            message: "Scheduled maintenance for Floor 2 tomorrow",
+            type: "maintenance",
+            isRead: true,
+            createdAt: new Date(Date.now() - 60 * 60000)
+        },
+        {
+            id: 4,
+            title: "New staff member joined",
+            message: "Sarah Smith has joined the cleaning team",
+            type: "new_staff",
+            isRead: true,
+            createdAt: new Date(Date.now() - 120 * 60000)
+        }
+    ])
+    const [unreadCount, setUnreadCount] = useState(2)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState(null)
     
     const handleNavigate = () => navigate('/account')
     const toggleNotifications = () => setShowNotifications(!showNotifications)
     
+    // Mock API calls (replace with real API when needed)
     const fetchNotifications = async () => {
         setIsLoading(true)
         setError(null)
-        try {
-            const data = await NotificationService.getNotifications()
-            setNotifications(data.notifications || [])
-        } catch (err) {
-            setError('Failed to load notifications')
-        } finally {
+        // Simulate API call delay
+        setTimeout(() => {
             setIsLoading(false)
-        }
+        }, 500)
     }
     
-    const fetchUnreadCount = async () => {
-        try {
-            const count = await NotificationService.getUnreadCount()
-            setUnreadCount(count)
-        } catch (err) {
-            console.error('Failed to fetch unread count:', err)
-        }
+    const fetchUnreadCount = () => {
+        const count = notifications.filter(n => !n.isRead).length
+        setUnreadCount(count)
     }
     
     // Notification actions
-    const handleMarkAsRead = async (id) => {
-        try {
-            await NotificationService.markAsRead(id)
-            setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
-            fetchUnreadCount()
-        } catch (err) {
-            console.error('Failed to mark as read:', err)
-        }
+    const handleMarkAsRead = (id) => {
+        setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
+        fetchUnreadCount()
     }
     
-    const handleMarkAllAsRead = async () => {
-        try {
-            await NotificationService.markAllAsRead()
-            setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
-            setUnreadCount(0)
-        } catch (err) {
-            console.error('Failed to mark all as read:', err)
-        }
+    const handleMarkAllAsRead = () => {
+        setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
+        setUnreadCount(0)
     }
     
-    const handleDeleteNotification = async (id) => {
-        try {
-            await NotificationService.deleteNotification(id)
-            setNotifications(prev => prev.filter(n => n.id !== id))
-            fetchUnreadCount()
-        } catch (err) {
-            console.error('Failed to delete notification:', err)
-        }
+    const handleDeleteNotification = (id) => {
+        setNotifications(prev => prev.filter(n => n.id !== id))
+        fetchUnreadCount()
     }
     
-    // Effects
-    useEffect(() => {
-        if (showNotifications) fetchNotifications()
-    }, [showNotifications])
-    
+    // Update unread count when notifications change
     useEffect(() => {
         fetchUnreadCount()
-        const interval = setInterval(fetchUnreadCount, 30000)
-        return () => clearInterval(interval)
-    }, [])
+    }, [notifications])
     
     // Utility functions
     const getNotificationIcon = (type) => {

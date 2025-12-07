@@ -1,19 +1,28 @@
 import { useState } from "react"
 import { IoMdEye, IoMdEyeOff } from "react-icons/io"
 import { Link, useNavigate } from "react-router"
+import { useAuth } from "../../context/AuthProvider"
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const Login = () => {
+    // this is for user 
+    const { login } = useAuth()
     // this is for toggling
     const [toogle, setToggle] = useState(false)
     // this is for handle submit function
     const navigate = useNavigate()
-    const handleSubmit = (e) => {
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const formData = new FormData(e.target)
         const allFormData = Object.fromEntries(formData);
-        console.log(allFormData);
-        navigate('/')
+        const result = await login(allFormData);
+        if (result.success) {
+            navigate('/')
+        }
     }
+
     // this is for password hide and show
     const showHandle = (e) => {
         e.preventDefault()
@@ -21,13 +30,14 @@ const Login = () => {
     }
     return (
         <div className="min-h-screen flex justify-center items-center">
+            <ToastContainer />
             <div className='auth_layout flex flex-col  justify-center items-center'>
                 {/* this is for login top section */}
                 <div className="flex flex-col justify-center items-center px-[48px] gap-6">
                     {/* login form icon */}
                     <span>
                         <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" fill="none">
-                            <g clip-path="url(#clip0_263_3988)">
+                            <g clipPath="url(#clip0_263_3988)">
                                 <path d="M100 0H0V100H100V0Z" fill="black" />
                                 <path d="M18.4983 75C17.802 75 17.1388 74.9048 16.5088 74.7145C15.8787 74.5242 15.373 74.2783 15 73.9849L15.572 72.7636C15.9285 73.0333 16.3678 73.2553 16.8901 73.4298C17.4124 73.6043 17.9512 73.6994 18.4983 73.6994C18.9626 73.6994 19.3356 73.6518 19.6258 73.5567C19.9159 73.4615 20.1232 73.3267 20.2558 73.1602C20.3884 72.9936 20.4548 72.8033 20.4548 72.5971C20.4548 72.3354 20.3553 72.1292 20.1646 71.9706C19.9739 71.812 19.717 71.6851 19.4102 71.5979C19.1035 71.5027 18.7553 71.4155 18.3823 71.3362C18.0092 71.2569 17.6279 71.1617 17.2549 71.0507C16.8818 70.9397 16.5336 70.797 16.2269 70.6225C15.9202 70.448 15.6632 70.2181 15.4725 69.9246C15.2819 69.6312 15.1824 69.2585 15.1824 68.8065C15.1824 68.3465 15.315 67.9262 15.572 67.5376C15.829 67.157 16.2186 66.8477 16.7492 66.6177C17.2797 66.3878 17.9429 66.2688 18.7553 66.2688C19.2859 66.2688 19.8164 66.3322 20.3387 66.4591C20.861 66.586 21.3169 66.7763 21.7065 67.0142L21.1843 68.2355C20.7864 68.0055 20.3802 67.839 19.9574 67.7359C19.5346 67.6249 19.1284 67.5694 18.7388 67.5694C18.2828 67.5694 17.9098 67.6249 17.6279 67.728C17.346 67.8311 17.1388 67.9738 17.0062 68.1403C16.8735 68.3069 16.8072 68.5051 16.8072 68.7192C16.8072 68.9809 16.8984 69.1871 17.0891 69.3457C17.2797 69.5043 17.5284 69.6233 17.8352 69.7184C18.1419 69.8057 18.4901 69.8929 18.8714 69.9801C19.2527 70.0674 19.6258 70.1625 20.0071 70.2656C20.3802 70.3687 20.7283 70.5115 21.0351 70.678C21.3418 70.8445 21.5905 71.0745 21.7811 71.3679C21.9718 71.6613 22.063 72.0261 22.063 72.4702C22.063 72.9223 21.9304 73.3426 21.6734 73.7232C21.4164 74.1039 21.0185 74.4131 20.4879 74.6431C19.9822 74.881 19.3108 75 18.4983 75Z" fill="#FFD400" />
                                 <path d="M26.1168 74.9604C25.6111 74.9604 25.1634 74.881 24.7821 74.7145C24.4007 74.548 24.1106 74.318 23.9033 74.0246C23.6961 73.7312 23.5966 73.3981 23.5966 73.0254C23.5966 72.6606 23.6878 72.3354 23.8702 72.042C24.0526 71.7486 24.351 71.5186 24.7655 71.3521C25.18 71.1856 25.7271 71.0983 26.4152 71.0983H28.3799V72.1055H26.5312C25.9924 72.1055 25.6276 72.1848 25.4453 72.3513C25.2629 72.5178 25.1634 72.724 25.1634 72.9619C25.1634 73.2395 25.2795 73.4536 25.5033 73.6201C25.7354 73.7787 26.0504 73.866 26.4566 73.866C26.8463 73.866 27.1944 73.7787 27.5012 73.6122C27.8079 73.4457 28.0317 73.1919 28.1644 72.8588L28.4296 73.7708C28.2804 74.1515 28.0069 74.4449 27.6089 74.659C27.211 74.8573 26.7136 74.9604 26.1168 74.9604ZM28.2473 74.8731V73.5646L28.1561 73.2871V70.9952C28.1561 70.5512 28.0151 70.2022 27.7416 69.9564C27.4597 69.7105 27.0369 69.5837 26.4732 69.5837C26.0919 69.5837 25.7188 69.6392 25.3541 69.7502C24.9893 69.8612 24.6743 70.0198 24.4256 70.226L23.8039 69.1237C24.1686 68.8541 24.5997 68.6558 25.1054 68.521C25.6111 68.3862 26.1333 68.3228 26.6722 68.3228C27.6504 68.3228 28.4131 68.5448 28.9436 68.9968C29.4825 69.4488 29.7477 70.1388 29.7477 71.0745V74.8731H28.2473Z" fill="#FFD400" />
@@ -106,13 +116,13 @@ const Login = () => {
                         <div className="flex flex-col gap-[6px]">
                             <label className="text-[#333333] font-medium text-[12px]">Email</label>
                             <div className="relative w-full">
-                                <input type="text" className="form_input focus:outline-none pl-10 w-full" placeholder="admin@example.com" />
+                                <input type="text" name="email" className="form_input focus:outline-none pl-10 w-full" placeholder="admin@example.com" />
                                 {/* this is email icon */}
                                 <span className="absolute left-4 top-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="18" viewBox="0 0 19 18" fill="none">
-                                        <g clip-path="url(#clip0_256_3603)">
-                                            <path d="M16.5391 5.25L9.79581 9.54525C9.56698 9.67816 9.30707 9.74817 9.04244 9.74817C8.77781 9.74817 8.51789 9.67816 8.28906 9.54525L1.53906 5.25" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                            <path d="M15.0391 3H3.03906C2.21064 3 1.53906 3.67157 1.53906 4.5V13.5C1.53906 14.3284 2.21064 15 3.03906 15H15.0391C15.8675 15 16.5391 14.3284 16.5391 13.5V4.5C16.5391 3.67157 15.8675 3 15.0391 3Z" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        <g clipPath="url(#clip0_256_3603)">
+                                            <path d="M16.5391 5.25L9.79581 9.54525C9.56698 9.67816 9.30707 9.74817 9.04244 9.74817C8.77781 9.74817 8.51789 9.67816 8.28906 9.54525L1.53906 5.25" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                            <path d="M15.0391 3H3.03906C2.21064 3 1.53906 3.67157 1.53906 4.5V13.5C1.53906 14.3284 2.21064 15 3.03906 15H15.0391C15.8675 15 16.5391 14.3284 16.5391 13.5V4.5C16.5391 3.67157 15.8675 3 15.0391 3Z" stroke="#D1D5DB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                         </g>
                                         <defs>
                                             <clipPath id="clip0_256_3603">
@@ -126,16 +136,16 @@ const Login = () => {
                         <div className="flex flex-col gap-[6px]">
                             <label className="text-[12px] font-medium text-[#333333]">Password</label>
                             <div className="relative">
-                                <input type={toogle ? 'text' : 'password'} className="form_input focus:outline-none pl-10 w-full" placeholder="Enter password" />
+                                <input type={toogle ? 'text' : 'password'} name="password" className="form_input focus:outline-none pl-10 w-full" placeholder="Enter password" />
                                 {/* this is password icon */}
                                 <span className="absolute left-4 top-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="18" viewBox="0 0 19 18" fill="none">
-                                        <path d="M14.2891 8.25H3.78906C2.96064 8.25 2.28906 8.92157 2.28906 9.75V15C2.28906 15.8284 2.96064 16.5 3.78906 16.5H14.2891C15.1175 16.5 15.7891 15.8284 15.7891 15V9.75C15.7891 8.92157 15.1175 8.25 14.2891 8.25Z" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                                        <path d="M5.28906 8.25V5.25C5.28906 4.25544 5.68415 3.30161 6.38741 2.59835C7.09067 1.89509 8.0445 1.5 9.03906 1.5C10.0336 1.5 10.9875 1.89509 11.6907 2.59835C12.394 3.30161 12.7891 4.25544 12.7891 5.25V8.25" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                        <path d="M14.2891 8.25H3.78906C2.96064 8.25 2.28906 8.92157 2.28906 9.75V15C2.28906 15.8284 2.96064 16.5 3.78906 16.5H14.2891C15.1175 16.5 15.7891 15.8284 15.7891 15V9.75C15.7891 8.92157 15.1175 8.25 14.2891 8.25Z" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                        <path d="M5.28906 8.25V5.25C5.28906 4.25544 5.68415 3.30161 6.38741 2.59835C7.09067 1.89509 8.0445 1.5 9.03906 1.5C10.0336 1.5 10.9875 1.89509 11.6907 2.59835C12.394 3.30161 12.7891 4.25544 12.7891 5.25V8.25" stroke="#9CA3AF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                                     </svg>
                                 </span>
                                 {/* this is for show and hide icon */}
-                                <button className="cursor-pointer absolute right-4 top-4" onClick={showHandle}>
+                                <button type="button" className="cursor-pointer absolute right-4 top-4" onClick={showHandle}>
                                     {
                                         toogle ? <IoMdEye />
                                             : <IoMdEyeOff />
@@ -148,12 +158,12 @@ const Login = () => {
                         <div className="flex justify-between items-center">
                             <div className="flex items-center gap-2">
                                 <input type="checkbox" required name="" id="" />
-                                <span className="text-[12px] text-[#4B5563]">Remember me</span>
+                                <span className="text-[12px] text-[#4B5563]">Terms and Conditions</span>
                             </div>
                             <Link to={'/forget'} className="text-[#2563EB] text-[12px]">Forget Password ?</Link>
                         </div>
                         {/* this is for login submmiting button --> login btn */}
-                        <button type="submit" className="login_btn text-[#333C4A] text-sm cursor-pointer">
+                        <button type="submit" className="login_btn text-[#333C4A] text-sm cursor-pointer disabled:opacity-50">
                             Login
                         </button>
                     </form>

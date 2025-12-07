@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router"
+import api from "../services/api";
 
 const Forget = () => {
     const navigate = useNavigate()
@@ -7,7 +8,8 @@ const Forget = () => {
         e.preventDefault();
         const formData = new FormData(e.target)
         const allFormData = Object.fromEntries(formData);
-        console.log(allFormData);
+        const response = api.post('/admin/auth/forgot-password', allFormData)
+        console.log(response)
         navigate('/sent-otp')
     }
     return (
@@ -97,7 +99,7 @@ const Forget = () => {
                         <div className="flex flex-col gap-[6px]">
                             <label className="text-[#333333] font-medium text-[12px]">Email</label>
                             <div className="relative w-full">
-                                <input type="text" className="form_input focus:outline-none pl-10 w-full" placeholder="admin@example.com" />
+                                <input type="text" name="email" className="form_input focus:outline-none pl-10 w-full" placeholder="admin@example.com" />
                                 {/* this is email icon */}
                                 <span className="absolute left-4 top-4">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="19" height="18" viewBox="0 0 19 18" fill="none">
