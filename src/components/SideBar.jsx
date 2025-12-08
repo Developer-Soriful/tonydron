@@ -1,9 +1,51 @@
-import { NavLink } from "react-router"
+import { NavLink, useNavigate } from "react-router"
 import { menus_data } from "../constans"
 import { images } from "../constans/images"
+import { useAuth } from "../../context/AuthProvider";
+import { toast } from "react-toastify";
 
 const SideBar = () => {
+    const { logout } = useAuth();
+    const navigate = useNavigate()
+    // this is for handle logout 
+    const handleLogout = () => {
+        toast.warn(
+            <div>
+                <p className="font-medium mb-2">Are you sure you want to logout?</p>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => {
+                            toast.dismiss();
+                            performLogout();
+                        }}
+                        className="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600"
+                    >
+                        Confirm
+                    </button>
+                    <button
+                        onClick={() => toast.dismiss()}
+                        className="bg-gray-300 text-gray-700 px-3 py-1 rounded text-sm hover:bg-gray-400"
+                    >
+                        Cancel
+                    </button>
+                </div>
+            </div>,
+            {
+                position: "top-center",
+                autoClose: false,
+                closeOnClick: false,
+                draggable: false,
+                closeButton: false,
+            }
+        );
+    };
 
+    const performLogout = async () => {
+        const res = await logout();
+        console.log(res)
+        // Navigate to login after logout completes
+        navigate('/login');
+    };
     return (
         <div className="h-screen bg-[#333C4A] flex flex-col justify-between py-4">
             {/* this is for side bar icon and menus */}
@@ -43,7 +85,7 @@ const SideBar = () => {
                 </div>
             </div>
             {/* this is for logout icon */}
-            <div className="flex items-center gap-3 cursor-pointer py-3 hover:bg-[#474f5c] px-6 hover:border-l-[3px] hover:border-white">
+            <div onClick={handleLogout} className="flex items-center gap-3 cursor-pointer py-3 hover:bg-[#474f5c] px-6 hover:border-l-[3px] hover:border-white">
                 <button>
                     <img src={images.logout2} alt="" />
                 </button>

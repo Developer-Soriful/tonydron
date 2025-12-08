@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import UserDetailsModal from './UserDetailsModal';
+import api from '../../services/api';
 
 // --- Shared Components ---
 
@@ -95,10 +96,11 @@ const Users = () => {
     const [selectedRole, setSelectedRole] = useState('All');
     const [selectedStatus, setSelectedStatus] = useState('All');
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 15; // As per the image: "Showing 15 of 200 users"
+    const itemsPerPage = 10; // As per the image: "Showing 15 of 200 users"
     const [isLoading, setIsLoading] = useState(false);
     const [modal, setModal] = useState(false)
     const [selectedUser, setSelectedUser] = useState(null);
+    const [usersData, setUsersData] = useState([])
     // this is for modal close function 
     const onClose = () => {
         setModal(false)
@@ -109,28 +111,58 @@ const Users = () => {
         setModal(!modal)
     }
 
-    // Filtered and Searched Data (Client-side, for demo purposes)
-    const filteredUsers = useMemo(() => {
-        return ALL_DUMMY_USERS.filter(user => {
-            const matchesSearch = user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                user.id.toLowerCase().includes(searchTerm.toLowerCase());
-            const matchesRole = selectedRole === 'All' || user.role === selectedRole;
-            const matchesStatus = selectedStatus === 'All' || user.activeStatus === selectedStatus;
-            return matchesSearch && matchesRole && matchesStatus;
-        });
-    }, [searchTerm, selectedRole, selectedStatus]);
+    // this is for user api calling place - only run once on initial load
+    useEffect(() => {
+        const UserApiData = async () => {
+            setIsLoading(true);
+            try {
+                const res = await api.get("/admin/users?page=1&limit=10")
+                setUsersData(res)
+                console.log('Initial load:', res)
+            } catch (error) {
+                console.error('Error fetching initial users:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        }
+        UserApiData()
+    }, []) // Only run once on mount
 
-    // Pagination calculations based on filtered data
-    const totalItems = filteredUsers.length;
-    const totalPages = Math.ceil(totalItems / itemsPerPage);
+    // this is for pagination with search and filters - only run when dependencies change
+    useEffect(() => {
+        // Skip on initial load to avoid conflict with the first useEffect
+        if (currentPage === 1 && searchTerm === '' && selectedRole === 'All' && selectedStatus === 'All') {
+            return;
+        }
 
-    // Mimic API call for current page data
-    const currentUsers = useMemo(() => {
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        return filteredUsers.slice(startIndex, endIndex);
-    }, [currentPage, filteredUsers, itemsPerPage]);
+        const fetchUsersWithPagination = async () => {
+            setIsLoading(true);
+            const params = new URLSearchParams({    
+                page: currentPage,
+                limit: itemsPerPage,
+                search: searchTerm,
+                role: selectedRole !== 'All' ? selectedRole : '',
+                status: selectedStatus !== 'All' ? selectedStatus : ''
+            });
+            
+            try {
+                const res = await api.get(`/admin/users?${params}`);
+                setUsersData(res);
+                console.log('Filtered/paginated data:', res);
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+        
+        fetchUsersWithPagination();
+    }, [currentPage, searchTerm, selectedRole, selectedStatus]);
+
+    // Use backend pagination data
+    const currentUsers = usersData?.users || [];
+    const totalItems = usersData?.totalItems || 0;
+    const totalPages = usersData?.totalPages || 1;
 
     // --- Pagination Logic (Adjusted for client-side filtering) ---
     const goToPage = useCallback((pageNumber) => {
@@ -175,7 +207,7 @@ const Users = () => {
 
 
     // --- Render ---
-
+    console.log(usersData)
     return (
         <div>
             <div className="pb-6 flex justify-between">

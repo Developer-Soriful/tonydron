@@ -5,7 +5,7 @@ import {
     YAxis,
     CartesianGrid,
     Tooltip,
-    ResponsiveContainer, // Critical for modern dashboards
+    ResponsiveContainer,
 } from 'recharts';
 import { chartData } from '../../constans';
 
@@ -17,13 +17,15 @@ const DashboardCard = ({ title, children }) => (
     </div>
 );
 
-const RequestsOverTimeChart = () => {
+
+const RequestsOverTimeChart = ({data}) => {
+    // this is for request over time chart data integrate 
     return (
         // Step 3: Use the DashboardCard
         <DashboardCard title="Requests Over Time">
             {/* Use ResponsiveContainer to ensure the chart scales well */}
             <ResponsiveContainer width="100%" height={320}>
-                <LineChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                <LineChart data={data} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
                     {/* Custom Grid for a cleaner look, mimicking the image */}
                     <CartesianGrid
                         strokeDasharray="3 3"
@@ -45,7 +47,7 @@ const RequestsOverTimeChart = () => {
                         axisLine={false}
                         tickLine={false}
                         domain={[0, 100]} // Set a fixed max like the image (0, 25, 50, 75, 100)
-                        ticks={[0, 25, 50, 75, 100]} // Explicit ticks
+                        ticks={data.requests} // Explicit ticks
                         style={{ fontSize: '12px' }}
                     />
 

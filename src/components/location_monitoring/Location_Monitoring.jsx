@@ -7,13 +7,17 @@ import { LuUsers } from 'react-icons/lu';
 import { BiQuestionMark } from 'react-icons/bi';
 import { GoShieldCheck } from 'react-icons/go';
 import { FaHandshake } from 'react-icons/fa6';
+import { useEffect, useState } from 'react';
+import api from '../../services/api';
 
 const Location_Monitoring = () => {
-    const summaryData = [
-        { Icon: LuUsers, text: 'Online Users', value: 6, iconBgColor: 'bg-[#fcecec]', iconColor: 'text-[#D93A3A]' },
-        { Icon: BiQuestionMark, text: 'Help Seeker', value: 2, iconBgColor: 'bg-[#fff9da]', iconColor: 'text-[#CA8B06]' },
-        { Icon: GoShieldCheck, text: 'Help giver', value: 2, iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
-        { Icon: FaHandshake, text: 'Both', value: 2, iconBgColor: 'bg-[#e6f5f1]', iconColor: 'text-[#0DB17B]' },
+    // this is for location monitoring state 
+    const [summaryData, setSummaryData] = useState([]);
+    const summaryIcons = [
+        { Icon: LuUsers, text: 'Online Users', iconBgColor: 'bg-[#fcecec]', iconColor: 'text-[#D93A3A]' },
+        { Icon: BiQuestionMark, text: 'Help Seeker', iconBgColor: 'bg-[#fff9da]', iconColor: 'text-[#CA8B06]' },
+        { Icon: GoShieldCheck, text: 'Help giver', iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
+        { Icon: FaHandshake, text: 'Both', iconBgColor: 'bg-[#e6f5f1]', iconColor: 'text-[#0DB17B]' },
     ];
 
     const recentLocations = [
@@ -25,6 +29,29 @@ const Location_Monitoring = () => {
 
     const filterOptions = [{ value: 'All', label: 'All' }];
 
+
+    // this is for location summary api calling place 
+    useEffect(() => {
+        const SummaryData = async () => {
+            try {
+                const res = await api.get('/location-monitoring/summary');
+                console.log('API Response:', res); // Debug log
+                setSummaryData(res);
+            } catch (error) {
+                console.error('Error fetching summary data:', error);
+            }
+        }
+        SummaryData();
+    }, []);
+    const summarySentData = Object.values(summaryData);
+    const finalSummaryData = summarySentData.map((item, index) => ({
+        value: item, 
+        text: summaryIcons[index].text,
+        Icon: summaryIcons[index].Icon,
+        iconBgColor: summaryIcons[index].iconBgColor,
+        iconColor: summaryIcons[index].iconColor,
+    }));
+    console.log('finalSummaryData:', finalSummaryData);
     return (
         <div className="min-h-screen">
             {/* Header */}
@@ -48,7 +75,7 @@ const Location_Monitoring = () => {
                 {/* Summary & Recent Column */}
                 <div className="flex flex-col gap-6">
                     <Card title="Summary">
-                        {summaryData.map((item, index) => (
+                        {finalSummaryData.map((item, index) => (
                             <SummaryCardItem key={index} {...item} />
                         ))}
                     </Card>

@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
-import { requestsData } from '../../constans';
+import { useState, useEffect } from 'react';
 import UserRequestModal from './UserRequestModal';
+import api from '../../services/api';
 
 const TableFilters = ({ searchTerm, onSearchChange, statusFilter, onStatusChange }) => {
     return (
@@ -129,7 +129,7 @@ const HelperAvatars = ({ helpers }) => {
         <div className="flex -space-x-2 overflow-hidden">
             {displayedHelpers.map((helper, index) => (
                 <img
-                    key={helper.id}
+                    key={index}
                     className="inline-block h-6 w-6 rounded-full ring-2 ring-white"
                     src={helper.avatar}
                     alt={`Helper ${helper.id}`}
@@ -231,7 +231,7 @@ const TableRow = ({ request, handleModal }) => {
 };
 
 
-const RequestsTable = ({ data, handleModal }) => {
+const RequestsTable = ({ data, handleModal, isLoading }) => {
     const tableHeaders = [
         'Request ID',
         'Help Seeker',
@@ -261,7 +261,13 @@ const RequestsTable = ({ data, handleModal }) => {
                     </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                    {data.length > 0 ? (
+                    {isLoading ? (
+                        <tr>
+                            <td colSpan={tableHeaders.length} className="px-6 py-4 text-center text-gray-500">
+                                Loading requests...
+                            </td>
+                        </tr>
+                    ) : data.length > 0 ? (
                         data.map((request) => <TableRow key={request.id} request={request} handleModal={handleModal} />)
                     ) : (
                         <tr>
@@ -276,16 +282,28 @@ const RequestsTable = ({ data, handleModal }) => {
     );
 };
 
-// =================================================================
-// THIS IS THE REVISED TablePagination COMPONENT
-// =================================================================
-const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange }) => {
+const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange, isLoading }) => {
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     const startItem = (currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
+    
+    console.log('Pagination Debug:', { totalItems, itemsPerPage, currentPage, totalPages, startItem, endItem });
 
-    // Simple page number generation
-    const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+    // Smart page number generation - show limited range
+    const getPageNumbers = () => {
+        const maxVisiblePages = 5; // Show max 5 page numbers
+        let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+        let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+        
+        // Adjust if we're near the end
+        if (endPage - startPage + 1 < maxVisiblePages) {
+            startPage = Math.max(1, endPage - maxVisiblePages + 1);
+        }
+        
+        return Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);
+    };
+    
+    const pages = getPageNumbers();
 
     return (
         <div className="flex flex-col sm:flex-row justify-between items-center mt-6">
@@ -299,9 +317,9 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange }
                 {/* Previous Button - Styled for border-[#CA8B06] and rounded-lg, text only */}
                 <button
                     onClick={() => onPageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
+                    disabled={currentPage === 1 || isLoading}
                     className={`px-4 py-2 rounded-lg border border-[#CA8B06] bg-white text-gray-700 hover:bg-gray-50 transition 
-                        ${currentPage === 1 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        ${currentPage === 1 || isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                     Previous
                 </button>
@@ -311,6 +329,7 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange }
                     <button
                         key={page}
                         onClick={() => onPageChange(page)}
+                        disabled={isLoading}
                         aria-current={currentPage === page ? 'page' : undefined}
                         className={`px-4 py-2 rounded-lg font-medium transition 
                             ${currentPage === page
@@ -325,9 +344,9 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange }
                 {/* Next Button - Styled for border-[#CA8B06] and rounded-lg, text only */}
                 <button
                     onClick={() => onPageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
+                    disabled={currentPage === totalPages || isLoading}
                     className={`px-4 py-2 rounded-lg border border-[#CA8B06] bg-white text-gray-700 hover:bg-gray-50 transition 
-                        ${currentPage === totalPages ? 'opacity-50 cursor-not-allowed' : ''}`}
+                        ${currentPage === totalPages || isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                     Next
                 </button>
@@ -345,54 +364,69 @@ const Request = () => {
     const itemsPerPage = 10;
     const [openModal, setOpenModal] = useState(false)
     const [selectedRequest, setSelectedRequest] = useState(null);
+    const [requestsData, setRequestsData] = useState([])
+    const [isLoading, setIsLoading] = useState(false)
     const handleModal = (request = null) => {
         setSelectedRequest(request); // set the request to display in modal
         setOpenModal(!openModal);
     }
+    // this is for request api calling place 
+    useEffect(() => {
+        const RequestData = async () => {
+            setIsLoading(true);
+            const params = new URLSearchParams({
+                page: currentPage,
+                limit: itemsPerPage,
+                search: searchTerm,
+                status: statusFilter !== 'All' ? statusFilter : ''
+            });
 
-    // Filter and paginate data
-    const filteredAndPaginatedData = useMemo(() => {
-        let filteredData = requestsData.filter((request) => {
-            const matchesSearch =
-                request.helpSeeker.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.number.includes(searchTerm);
+            console.log('API Request Params:', {
+                page: currentPage,
+                limit: itemsPerPage,
+                search: searchTerm,
+                status: statusFilter !== 'All' ? statusFilter : ''
+            });
 
-            const matchesStatus =
-                statusFilter === 'All' || request.status === statusFilter;
+            try {
+                const res = await api.get(`/requests?${params}`);
+                console.log('API Response:', res); // Debug log
+                // Handle nested response structure
+                setRequestsData(res.data || res);
+            } catch (error) {
+                console.error('Error fetching requests:', error);
+            } finally {
+                setIsLoading(false);
+            }
+        };
 
-            return matchesSearch && matchesStatus;
-        });
+        RequestData();
+    }, [currentPage, searchTerm, statusFilter]);
+    
+    // Use backend pagination data
+    const currentRequests = requestsData?.requests || [];
+    const totalItems = requestsData?.pagination?.totalItems || 0;
+    const totalPages = requestsData?.pagination?.totalPages || 1;
 
-        // Pagination
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = startIndex + itemsPerPage;
-        return filteredData.slice(startIndex, endIndex);
-    }, [searchTerm, statusFilter, currentPage, itemsPerPage]); // Re-run only when these change
+    console.log('Data Extraction Debug:', { 
+        requestsData, 
+        currentRequests: currentRequests.length, 
+        totalItems, 
+        totalPages,
+        pagination: requestsData?.pagination
+    });
 
-    const totalFilteredItems = useMemo(() => {
-        return requestsData.filter((request) => {
-            const matchesSearch =
-                request.helpSeeker.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.userId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                request.number.includes(searchTerm);
-
-            const matchesStatus =
-                statusFilter === 'All' || request.status === statusFilter;
-
-            return matchesSearch && matchesStatus;
-        }).length;
+    // Effect to reset page when filters or search change
+    useEffect(() => {
+        setCurrentPage(1); // Reset to first page when search/filters change
     }, [searchTerm, statusFilter]);
-
 
     return (
         <div>
             <div className="pb-6 flex justify-between">
                 <h1 className="dashboard_heading">Requests Management</h1>
             </div>
-            <div className="min-h-screen bg-white">
+            <div className="min-h-screen bg-white ">
                 <div className="p-6">
                     <TableFilters
                         searchTerm={searchTerm}
@@ -401,13 +435,14 @@ const Request = () => {
                         onStatusChange={setStatusFilter}
                     />
 
-                    <RequestsTable data={filteredAndPaginatedData} handleModal={handleModal} />
+                    <RequestsTable data={currentRequests} handleModal={handleModal} isLoading={isLoading} />
 
                     <TablePagination
-                        totalItems={totalFilteredItems}
+                        totalItems={totalItems}
                         itemsPerPage={itemsPerPage}
                         currentPage={currentPage}
                         onPageChange={setCurrentPage}
+                        isLoading={isLoading}
                     />
                 </div>
             </div>

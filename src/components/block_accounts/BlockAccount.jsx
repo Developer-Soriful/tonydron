@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IoSearchOutline } from 'react-icons/io5';
 import UserDetailsModal from '../users/UserDetailsModal';
+import BlockedUserDetailsModal from '../users/BlockedUserDetailsModal';
+import api from '../../services/api';
 // Correct Heroicons Imports
 
 // --- MOCK DATA ---
@@ -24,9 +26,13 @@ const usersData = [
 
 const BlockAccount = () => {
     const [currentPage, setCurrentPage] = useState(1);
-    const totalRequests = 200;
-    const requestsPerPage = usersData.length;
-    const totalPages = Math.ceil(totalRequests / requestsPerPage);
+    const [userDetails, setUserDetails] = useState([]);
+    const [pagination, setPagination] = useState({
+        currentPage: 1,
+        itemsPerPage: 15,
+        totalItems: 0,
+        totalPages: 0
+    });
     // this is for modal on of state 
     const [modal, setModal] = useState(false)
     // this is for user data selet state 
@@ -41,7 +47,7 @@ const BlockAccount = () => {
         setModal(false)
     }
     const handleNext = () => {
-        if (currentPage < totalPages) {
+        if (currentPage < pagination.totalPages) {
             setCurrentPage(currentPage + 1);
         }
     };
@@ -52,6 +58,25 @@ const BlockAccount = () => {
         }
     };
 
+    useEffect(() => {
+        const BlockAccountApiData = async () => {
+            try {
+                const res = await api.get(`/blocked-accounts?page=${currentPage}&limit=15`);
+                setUserDetails(res.blockedUsers || []);
+                setPagination(res.pagination || {
+                    currentPage: 1,
+                    itemsPerPage: 15,
+                    totalItems: 0,
+                    totalPages: 0
+                });
+                console.log(res);
+            } catch (error) {
+                console.error('Error fetching blocked accounts:', error);
+                setUserDetails([]);
+            }
+        }
+        BlockAccountApiData()
+    }, [currentPage])
     return (
         <div>
             <div className="pb-6 flex justify-between">
@@ -104,7 +129,7 @@ const BlockAccount = () => {
                         </thead>
                         {/* Table Body */}
                         <tbody className="bg-white divide-y divide-gray-200">
-                            {usersData.map((user, index) => (
+                            {userDetails.map((user, index) => (
                                 <tr key={index} className="hover:bg-gray-50">
                                     <td className="px-6 py-4 whitespace-nowrap text-sm">{user.id}</td>
 
@@ -147,7 +172,7 @@ const BlockAccount = () => {
                 <div className="flex justify-between items-center pt-4 pb-2">
                     {/* Info Text */}
                     <div className="text-sm font-medium text-gray-600">
-                        Showing <span className="text-yellow-600">15 of 200</span> Requests
+                        Showing <span className="text-yellow-600">{userDetails.length} of {pagination.totalItems}</span> Users
                     </div>
 
                     {/* Pagination Buttons */}
@@ -165,14 +190,14 @@ const BlockAccount = () => {
 
                         {/* Current Page Indicator (Gold Circle) */}
                         <div className="w-9 h-9 flex items-center justify-center bg-yellow-600 text-white rounded-lg text-sm font-semibold">
-                            {currentPage}
+                            {pagination.currentPage}
                         </div>
 
                         <button
                             onClick={handleNext}
-                            disabled={currentPage === totalPages}
+                            disabled={currentPage === pagination.totalPages}
                             className={`flex items-center space-x-1 px-4 py-2 border rounded-lg text-sm font-semibold transition duration-150
-              ${currentPage === totalPages ? 'text-gray-400 bg-gray-100 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}
+              ${currentPage === pagination.totalPages ? 'text-gray-400 bg-gray-100 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}
             `}
                         >
                             <span>Next</span>
@@ -183,7 +208,7 @@ const BlockAccount = () => {
             </div>
             {/* this is modal */}
             {
-                modal && <UserDetailsModal user={selectedUser} onClose={onClose} />
+                modal && <BlockedUserDetailsModal user={selectedUser} onClose={onClose} />
             }
         </div>
     );

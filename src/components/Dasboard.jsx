@@ -1,5 +1,4 @@
 import { IoIosArrowRoundUp } from "react-icons/io"
-import { dashboard_overview } from "../constans"
 import { FaArrowDownLong } from "react-icons/fa6"
 import RequestsOverTimeChart from "./dashboard/RequestsOverTimeChart"
 import ResponseRateChart from "./dashboard/ResponseRateChart"
@@ -11,6 +10,9 @@ import { images } from "../constans/images"
 const Dasboard = () => {
     // this is for all of the data set state 
     const [overviewData, setOverviewData] = useState([])
+    const [requestOverTimeData, setRequestOverTimeData] = useState([])
+    const [responseRateData, setResponseRateData] = useState([])
+    const [recentActivity, setRecentActivity] = useState([])
     // this api call for dashboard overview
     useEffect(() => {
         const UsersData = async () => {
@@ -18,6 +20,32 @@ const Dasboard = () => {
             setOverviewData(res)
         }
         UsersData()
+    }, [])
+
+    // this is for request over time 
+    useEffect(() => {
+        const RequestsOverTimeData = async () => {
+            const res = await api.get('/dashboard/requests-over-time')
+            setRequestOverTimeData(res.data)
+        }
+        RequestsOverTimeData()
+    }, [])
+
+    // this is for response rate success 
+    useEffect(() => {
+        const ResponseRate = async () => {
+            const res = await api.get('/dashboard/response-rate')
+            setResponseRateData(res)
+        }
+        ResponseRate()
+    }, [])
+    // this is for recent activity
+    useEffect(() => {
+        const RecentActivity = async () => {
+            const res = await api.get('/dashboard/recent-activities')
+            setRecentActivity(res)
+        }
+        RecentActivity()
     }, [])
     // this is for Users data convert object to array 
     const UsersData = Object.values(overviewData)
@@ -57,8 +85,8 @@ const Dasboard = () => {
             {/* dashboard overview details */}
             <div className="flex justify-between gap-6 ">
                 {
-                    finalData.map(data => {
-                        return <div key={data.id} className=" flex justify-between items-start bg-[#fff] w-full p-6 dashboard_overview_layout">
+                    finalData.map((data, index) => {
+                        return <div key={index} className=" flex justify-between items-start bg-[#fff] w-full p-6 dashboard_overview_layout">
                             <div className="flex flex-col gap-[9px]">
                                 <h2 className="dashboard_overview_first_text">{data.title}</h2>
                                 <p className="dashboard_oveview_number">{data.value}</p>
@@ -72,7 +100,7 @@ const Dasboard = () => {
                                     <span>{data.changeText}</span>
                                 </div>
                             </div>
-                            {/* ✅ Use the correct icon from data */}
+                            {/* Use the correct icon from data */}
                             <div className="bg-[#FFD100] rounded-full p-3 flex items-center justify-center">
                                 <img src={data.icon} alt={data.title} className="w-6 h-6 object-contain" />
                             </div>
@@ -84,16 +112,16 @@ const Dasboard = () => {
             <div className="flex gap-6 my-6">
                 {/* this is for request over time  */}
                 <div className="w-full flex-3">
-                    <RequestsOverTimeChart></RequestsOverTimeChart>
+                    <RequestsOverTimeChart data={requestOverTimeData}></RequestsOverTimeChart>
                 </div>
                 {/* this is for response rate success */}
                 <div className="w-full h-full flex-[1.2]">
-                    <ResponseRateChart></ResponseRateChart>
+                    <ResponseRateChart data={responseRateData}></ResponseRateChart>
                 </div>
             </div>
             {/* this container for recent activity */}
             <div>
-                <RecentActivityFeed></RecentActivityFeed>
+                <RecentActivityFeed data={recentActivity}></RecentActivityFeed>
             </div>
         </div>
     )

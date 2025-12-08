@@ -59,7 +59,6 @@ const AuthProvider = ({ children }) => {
             const response = await api.axios.get('/admin/profile');
             console.log('Full API response:', response);
             console.log('Response status:', response.status);
-            console.log('Response data:', response.data);
 
             toast.dismiss(loadingToast);
 

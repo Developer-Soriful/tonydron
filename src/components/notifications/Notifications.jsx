@@ -1,70 +1,42 @@
 import { useState, useEffect, useCallback } from 'react';
+import api from '../../services/api';
 import { FaUserCircle, FaCheck } from 'react-icons/fa';
 import { HiOutlineExclamationCircle } from 'react-icons/hi';
 import NotificationControlsSettings from './NotificationControlsSettings';
 
-// --- Configuration ---
-const ITEMS_PER_PAGE = 6;
-const NOTIFICATION_TYPES = ['New Request', 'Helper Joined', 'New User Registered', 'Request Completed'];
-
-// --- DUMMY API CALL (Mimics a production API endpoint) ---
+// --- API INTEGRATION ---
 const fetchNotifications = async (page, statusFilter) => {
-    // 1. Simulate Network Latency
-    await new Promise(resolve => setTimeout(resolve, 300));
+    try {
+        const response = await api.get('/notifications');
 
-    // 2. Generate a large, consistent dataset (200 items total)
-    const FULL_DATASET = Array.from({ length: 200 }, (_, i) => {
-        const type = NOTIFICATION_TYPES[i % NOTIFICATION_TYPES.length];
-        // Simulate 'New' status for the first few items
-        const isNew = i < 6;
+        // Handle nested response structure (axios typically wraps response in data property)
+        const apiData = response.data || response;
+        const allNotifications = apiData.notifications || [];
+
+        // Frontend pagination logic
+        const itemsPerPage = 6;
+        const startIndex = (page - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        const paginatedNotifications = allNotifications.slice(startIndex, endIndex);
+
+        // Add showMarkAsRead logic (only first item on first page)
+        const notificationsWithMarkAsRead = paginatedNotifications.map((item, index) => ({
+            ...item,
+            showMarkAsRead: page === 1 && index === 0
+        }));
 
         return {
-            id: `notif-${1000 + i}`,
-            type,
-            description: `${type} for user ID: ${1000 + i}`,
-            time: `2025-10-19 ${12 + i % 12}:30:${10 + i % 50}`,
-            status: isNew ? 'Unread' : 'Read',
-            isNew: isNew,
-            // showMarkAsRead is true ONLY for the very first notification (index 0) 💥
-            showMarkAsRead: i === 0,
+            notifications: notificationsWithMarkAsRead,
+            totalCount: allNotifications.length,
+            totalPages: Math.ceil(allNotifications.length / itemsPerPage),
+            currentPage: page,
+            itemsPerPage
         };
-    });
-
-    // 3. Apply Filtering
-    const filteredData = FULL_DATASET.filter(n =>
-        statusFilter === 'All' || n.status === statusFilter
-    );
-
-    // 4. Calculate Pagination
-    const totalCount = filteredData.length;
-    const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-
-    const startIndex = (page - 1) * ITEMS_PER_PAGE;
-    let paginatedData = filteredData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-    // Check if the current page starts with the notification that should have the Mark as Read button
-    if (page === 1 && paginatedData.length > 0) {
-        paginatedData = paginatedData.map((item, index) => ({
-            ...item,
-            showMarkAsRead: index === 0, // Only the first item on this page has it visible
-        }));
-    } else {
-        // Ensure no other page shows the 'Mark as Read' button
-        paginatedData = paginatedData.map(item => ({
-            ...item,
-            showMarkAsRead: false,
-        }));
+    } catch (error) {
+        console.error('API Error:', error);
+        throw error;
     }
-
-
-    // 5. Return the structured API response
-    return {
-        notifications: paginatedData,
-        totalCount,
-        totalPages,
-    };
 };
-
 
 
 const NotificationItem = ({ type, description, time, id, isNew, showMarkAsRead }) => {
@@ -140,7 +112,7 @@ const Notifications = () => { // Changed component name to NotificationPage
     const loadNotifications = useCallback(async () => {
         setIsLoading(true);
         try {
-            // 💥 API CALL INTEGRATION POINT 💥
+            // API CALL INTEGRATION POINT
             const response = await fetchNotifications(currentPage, selectedStatus);
 
             setNotifications(response.notifications);
@@ -245,6 +217,8 @@ const Notifications = () => { // Changed component name to NotificationPage
                         <>
                             {isLoading ? (
                                 <div className="p-8 text-center text-gray-500">Loading notifications...</div>
+                            ) : notifications.length === 0 ? (
+                                <div className="p-8 text-center text-gray-500">No notifications available</div>
                             ) : (
                                 <>
                                     {/* --- NOTIFICATION FEED --- */}
