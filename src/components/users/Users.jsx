@@ -1,6 +1,8 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import UserDetailsModal from './UserDetailsModal';
 import api from '../../services/api';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 // --- Shared Components ---
 
@@ -11,28 +13,6 @@ const DashboardCard = ({ title, children, className = '' }) => (
         {children}
     </div>
 );
-
-// --- Dummy Data ---
-// In a real application, this data would be fetched from an API.
-const DUMMY_TOTAL_USERS = 200;
-const generateDummyUsers = (count) => {
-    const roles = ['Help Seeker', 'Help Provider', 'Both'];
-    const statuses = ['Online', 'Offline'];
-    const users = [];
-
-    for (let i = 0; i < count; i++) {
-        users.push({
-            id: `User${100 + i + 1}`,
-            name: `User Name ${i + 1}`,
-            email: `user${i + 1}@example.com`,
-            avatar: `https://i.pravatar.cc/150?img=${(i % 50) + 1}`, // Cycle through some images
-            role: roles[Math.floor(Math.random() * roles.length)],
-            activeStatus: statuses[Math.floor(Math.random() * statuses.length)],
-            lastActive: `2025-09-15 14:${String(10 + i % 50).padStart(2, '0')}`,
-        });
-    }
-    return users;
-};
 
 // --- UserRow Component ---
 const UserRow = ({ user, onViewDetails, onDeleteUser }) => (
@@ -107,6 +87,41 @@ const Users = () => {
     const onViewDetails = (user) => {
         setSelectedUser(user)
         setModal(!modal)
+    }
+
+    // this is for delete user 
+    const onDeleteUser = async (user) => {
+        try {
+            // Show confirmation dialog
+            const confirmDelete = window.confirm(`Are you sure you want to delete user "${user.name}"?`);
+            if (!confirmDelete) return;
+
+            // Call API to delete user
+            const res = await api.delete(`/admin/users/${user.id}`);
+
+            if (res.success || res.status === 'success') {
+                // Show success toast
+                toast.success('User deleted successfully');
+
+                // Update state to remove the deleted user from the list
+                setUsersData(prev => ({
+                    ...prev,
+                    users: prev.users.filter(u => u.id !== user.id),
+                    total: prev.total - 1,
+                    totalItems: prev.totalItems - 1
+                }));
+
+                // If current page is now empty and not the first page, go to previous page
+                if (usersData.users.length === 1 && currentPage > 1) {
+                    setCurrentPage(currentPage - 1);
+                }
+            } else {
+                toast.error('Failed to delete user');
+            }
+        } catch (error) {
+            console.error('Delete user error:', error);
+            toast.error('Error deleting user. Please try again.');
+        }
     }
 
     // this is for user api calling place - only run once on initial load
@@ -289,7 +304,7 @@ const Users = () => {
                                 </tr>
                             ) : currentUsers.length > 0 ? (
                                 currentUsers.map((user) => (
-                                    <UserRow onViewDetails={onViewDetails} key={user.id} user={user} />
+                                    <UserRow onViewDetails={onViewDetails} onDeleteUser={onDeleteUser} key={user.id} user={user} />
                                 ))
                             ) : (
                                 <tr>
@@ -350,6 +365,7 @@ const Users = () => {
             </DashboardCard>
             {/* htis is user details modal */}
             {modal && <UserDetailsModal user={selectedUser} onClose={onClose} />}
+            <ToastContainer />
 
         </div>
     );

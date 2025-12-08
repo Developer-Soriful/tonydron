@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { GoogleMap, useJsApiLoader, Marker, Autocomplete } from '@react-google-maps/api';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { GoogleMap, useJsApiLoader, Marker } from '@react-google-maps/api';
 import { GOOGLE_MAPS_CONFIG, validateGoogleMapsConfig } from '../../config/googleMaps';
 import locationService from '../../services/locationService';
 import { Search, MapPin, Navigation, Loader2 } from 'lucide-react';
 
-const LocationPicker = ({ 
-  onLocationSelect, 
-  initialLocation = null, 
+const LocationPicker = ({
+  onLocationSelect,
+  initialLocation = null,
   height = '400px',
   showSearch = true,
   showCurrentLocation = true,
@@ -20,7 +20,7 @@ const LocationPicker = ({
   const [searchPredictions, setSearchPredictions] = useState([]);
   const [showPredictions, setShowPredictions] = useState(false);
   const [error, setError] = useState('');
-  
+
   const mapRef = useRef(null);
   const autocompleteRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -43,12 +43,12 @@ const LocationPicker = ({
   // Handle map load
   const onMapLoad = useCallback((map) => {
     mapRef.current = map;
-    
+
     // Add click listener to map
     map.addListener('click', async (e) => {
       const lat = e.latLng.lat();
       const lng = e.latLng.lng();
-      
+
       try {
         setIsLoading(true);
         const addressData = await locationService.reverseGeocode(lat, lng);
@@ -70,7 +70,7 @@ const LocationPicker = ({
   const handleSearchChange = async (value) => {
     setAddress(value);
     setError('');
-    
+
     if (value.length < 2) {
       setSearchPredictions([]);
       setShowPredictions(false);
@@ -92,7 +92,7 @@ const LocationPicker = ({
     try {
       setIsLoading(true);
       setShowPredictions(false);
-      
+
       const placeDetails = await locationService.getPlaceDetails(prediction.placeId, sessionTokenRef.current);
       const newLocation = {
         lat: placeDetails.lat,
@@ -100,20 +100,20 @@ const LocationPicker = ({
         address: placeDetails.address,
         placeId: placeDetails.placeId
       };
-      
+
       setLocation(newLocation);
       setAddress(placeDetails.address);
       onLocationSelect?.(newLocation);
-      
+
       // Center map on selected location
       if (mapRef.current) {
         mapRef.current.setCenter({ lat: placeDetails.lat, lng: placeDetails.lng });
         mapRef.current.setZoom(15);
       }
-      
+
       // Create new session token
       sessionTokenRef.current = new window.google.maps.places.AutocompleteSessionToken();
-      
+
     } catch (err) {
       setError('Failed to get location details');
       console.error('Place details error:', err);
@@ -127,30 +127,30 @@ const LocationPicker = ({
     try {
       setIsGettingCurrentLocation(true);
       setError('');
-      
+
       const currentPosition = await locationService.getCurrentLocation();
       const addressData = await locationService.reverseGeocode(
-        currentPosition.lat, 
+        currentPosition.lat,
         currentPosition.lng
       );
-      
+
       const newLocation = {
         lat: currentPosition.lat,
         lng: currentPosition.lng,
         address: addressData.address,
         accuracy: currentPosition.accuracy
       };
-      
+
       setLocation(newLocation);
       setAddress(addressData.address);
       onLocationSelect?.(newLocation);
-      
+
       // Center map on current location
       if (mapRef.current) {
         mapRef.current.setCenter({ lat: currentPosition.lat, lng: currentPosition.lng });
         mapRef.current.setZoom(15);
       }
-      
+
     } catch (err) {
       setError('Failed to get your current location. Please ensure location services are enabled.');
       console.error('Current location error:', err);
@@ -162,7 +162,7 @@ const LocationPicker = ({
   // Handle manual address geocoding
   const handleAddressSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!address.trim()) {
       setError('Please enter an address');
       return;
@@ -171,7 +171,7 @@ const LocationPicker = ({
     try {
       setIsLoading(true);
       setError('');
-      
+
       const geocodedLocation = await locationService.geocodeAddress(address);
       const newLocation = {
         lat: geocodedLocation.lat,
@@ -179,16 +179,16 @@ const LocationPicker = ({
         address: geocodedLocation.address,
         placeId: geocodedLocation.placeId
       };
-      
+
       setLocation(newLocation);
       onLocationSelect?.(newLocation);
-      
+
       // Center map on geocoded location
       if (mapRef.current) {
         mapRef.current.setCenter({ lat: geocodedLocation.lat, lng: geocodedLocation.lng });
         mapRef.current.setZoom(15);
       }
-      
+
     } catch (err) {
       setError('Address not found. Please try a different address.');
       console.error('Geocoding error:', err);
@@ -201,7 +201,7 @@ const LocationPicker = ({
   const handleMarkerDragEnd = async (e) => {
     const lat = e.latLng.lat();
     const lng = e.latLng.lng();
-    
+
     try {
       setIsLoading(true);
       const addressData = await locationService.reverseGeocode(lat, lng);
@@ -262,7 +262,7 @@ const LocationPicker = ({
                   placeholder={placeholder}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
-                
+
                 {/* Search Predictions Dropdown */}
                 {showPredictions && searchPredictions.length > 0 && (
                   <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-300 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
@@ -280,7 +280,7 @@ const LocationPicker = ({
                   </div>
                 )}
               </div>
-              
+
               {showCurrentLocation && (
                 <button
                   type="button"
@@ -298,7 +298,7 @@ const LocationPicker = ({
               )}
             </div>
           </form>
-          
+
           {/* Error Message */}
           {error && (
             <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-red-600 text-sm">
@@ -339,7 +339,7 @@ const LocationPicker = ({
             />
           )}
         </GoogleMap>
-        
+
         {/* Loading Overlay */}
         {isLoading && (
           <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">

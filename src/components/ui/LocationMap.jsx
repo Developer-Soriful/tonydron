@@ -98,10 +98,10 @@ const LocationMap = ({
             zoom: zoom,
             zoomControl: true,
             scrollwheel: true,
-            mapTypeControl: false,
-            streetViewControl: false,
+            mapTypeControl: true,
+            streetViewControl: true,
             fullscreenControl: true,
-            styles: GOOGLE_MAPS_CONFIG.MAP_STYLES
+            mapTypeId: window.google.maps.MapTypeId.ROADMAP
         });
 
         // Initialize InfoWindow
@@ -187,14 +187,20 @@ const LocationMap = ({
 
     // Show info window for a location
     const showInfoWindow = (location, marker) => {
+        // Handle different status properties
+        const isOnline = location.isOnline || 
+                        location.status === 'Active' || 
+                        location.activeStatus === 'Online' ||
+                        location.accountStatus === 'Active';
+                        
         const content = `
             <div class="p-3 min-w-[200px]">
                 <h3 class="font-semibold text-sm mb-1">
-                    ${location.name || `${location.firstName} ${location.lastName}`}
+                    ${location.name || `${location.firstName} ${location.lastName}` || 'Unknown User'}
                 </h3>
                 <p class="text-xs text-gray-600 mb-1">
-                    Status: <span class="font-medium ${location.isOnline ? 'text-green-600' : 'text-red-600'}">
-                        ${location.isOnline ? 'Online' : 'Offline'}
+                    Status: <span class="font-medium ${isOnline ? 'text-green-600' : 'text-red-600'}">
+                        ${isOnline ? 'Online' : 'Offline'}
                     </span>
                 </p>
                 ${location.lastUpdated ? `

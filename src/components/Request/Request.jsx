@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import UserRequestModal from './UserRequestModal';
 import api from '../../services/api';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const TableFilters = ({ searchTerm, onSearchChange, statusFilter, onStatusChange }) => {
     return (
@@ -150,8 +152,39 @@ const TableRow = ({ request, handleModal }) => {
         handleModal(request)
     };
 
-    const handleDeleteRequest = () => {
-        alert(`Deleting Request ID: ${request.id}`);
+    const handleDeleteRequest = async () => {
+        // Show confirmation dialog
+        const confirmDelete = window.confirm(`Are you sure you want to delete Request #${request.id}?
+
+Click OK to delete or Cancel to keep this request.`);
+
+        if (confirmDelete) {
+            try {
+                const res = await api.delete(`/requests/${request.id}`);
+
+                if (res.success || res.status === 'success') {
+                    // Show success toast
+                    toast.success('Request deleted successfully');
+
+                    // Trigger parent component refresh by calling the refresh function
+                    // This will cause the table to re-render with updated data instantly
+                    if (typeof window.refreshRequests === 'function') {
+                        window.refreshRequests();
+                    } else {
+                        // Fallback: reload the page to show updated data
+                        window.location.reload();
+                    }
+                } else {
+                    // Show error toast
+                    toast.error('Failed to delete request');
+                }
+            } catch (error) {
+                console.error('Delete request error:', error);
+                // Show error toast
+                toast.error('Error deleting request. Please try again.');
+            }
+        }
+        // If user clicks Cancel, do nothing - just close the dialog
     };
 
     return (
@@ -286,7 +319,7 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange, 
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     const startItem = (currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
-    
+
     console.log('Pagination Debug:', { totalItems, itemsPerPage, currentPage, totalPages, startItem, endItem });
 
     // Smart page number generation - show limited range
@@ -294,15 +327,15 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange, 
         const maxVisiblePages = 5; // Show max 5 page numbers
         let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
         let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
-        
+
         // Adjust if we're near the end
         if (endPage - startPage + 1 < maxVisiblePages) {
             startPage = Math.max(1, endPage - maxVisiblePages + 1);
         }
-        
+
         return Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);
     };
-    
+
     const pages = getPageNumbers();
 
     return (
@@ -402,16 +435,44 @@ const Request = () => {
 
         RequestData();
     }, [currentPage, searchTerm, statusFilter]);
-    
+
+    // Refresh function for instant data update after deletion
+    const refreshRequests = async () => {
+        setIsLoading(true);
+        const params = new URLSearchParams({
+            page: currentPage,
+            limit: itemsPerPage,
+            search: searchTerm,
+            status: statusFilter !== 'All' ? statusFilter : ''
+        });
+
+        try {
+            const res = await api.get(`/requests?${params}`);
+            setRequestsData(res.data || res);
+        } catch (error) {
+            console.error('Error refreshing requests:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Make refresh function available globally for TableRow component
+    useEffect(() => {
+        window.refreshRequests = refreshRequests;
+        return () => {
+            delete window.refreshRequests;
+        };
+    }, [refreshRequests]);
+
     // Use backend pagination data
     const currentRequests = requestsData?.requests || [];
     const totalItems = requestsData?.pagination?.totalItems || 0;
     const totalPages = requestsData?.pagination?.totalPages || 1;
 
-    console.log('Data Extraction Debug:', { 
-        requestsData, 
-        currentRequests: currentRequests.length, 
-        totalItems, 
+    console.log('Data Extraction Debug:', {
+        requestsData,
+        currentRequests: currentRequests.length,
+        totalItems,
         totalPages,
         pagination: requestsData?.pagination
     });
@@ -449,6 +510,7 @@ const Request = () => {
             {
                 openModal && selectedRequest && <UserRequestModal request={selectedRequest} onClose={handleModal} />
             }
+            <ToastContainer />
         </div>
     );
 };
