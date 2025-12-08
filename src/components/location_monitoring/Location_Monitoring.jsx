@@ -103,7 +103,6 @@ const Location_Monitoring = () => {
         iconBgColor: recentLocations[index].iconBgColor,
         iconColor: recentLocations[index].iconColor,
     }))
-    console.log('ReccentData:', ReccentData);
     return (
         <div className="min-h-screen">
             {/* Header */}
@@ -114,13 +113,12 @@ const Location_Monitoring = () => {
                     <div className="flex items-center space-x-2">
                         <button
                             onClick={toggleLiveTracking}
-                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                                isLiveTrackingEnabled
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${isLiveTrackingEnabled
                                     ? 'bg-green-100 text-green-700 border border-green-300'
                                     : 'bg-gray-100 text-gray-700 border border-gray-300'
-                            }`}
+                                }`}
                         >
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 cursor-pointer">
                                 <div className={`w-2 h-2 rounded-full ${isLiveTrackingEnabled ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
                                 {isLiveTrackingEnabled ? 'Live Tracking On' : 'Live Tracking Off'}
                             </div>
@@ -158,12 +156,12 @@ const Location_Monitoring = () => {
                                 liveLocations.slice(0, 5).map((user, index) => {
                                     const iconConfig = recentLocations[index % recentLocations.length];
                                     return (
-                                        <div 
-                                            key={user.userId} 
+                                        <div
+                                            key={user.userId}
                                             className="cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors"
                                             onClick={() => handleUserClick(user)}
                                         >
-                                            <LocationListItem 
+                                            <LocationListItem
                                                 item={{
                                                     ...user,
                                                     name: user.name,
@@ -172,7 +170,7 @@ const Location_Monitoring = () => {
                                                     Icon: iconConfig.Icon,
                                                     iconBgColor: iconConfig.iconBgColor,
                                                     iconColor: iconConfig.iconColor
-                                                }} 
+                                                }}
                                             />
                                         </div>
                                     );
@@ -182,19 +180,19 @@ const Location_Monitoring = () => {
                                 recentLocationData.map((item, index) => {
                                     const iconConfig = recentLocations[index % recentLocations.length];
                                     return (
-                                        <div 
-                                            key={index} 
+                                        <div
+                                            key={index}
                                             className="cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors"
                                             onClick={() => handleUserClick(item)}
                                         >
-                                            <LocationListItem 
-                                                key={index} 
+                                            <LocationListItem
+                                                key={index}
                                                 item={{
                                                     ...item,
                                                     Icon: iconConfig.Icon,
                                                     iconBgColor: iconConfig.iconBgColor,
                                                     iconColor: iconConfig.iconColor
-                                                }} 
+                                                }}
                                             />
                                         </div>
                                     );

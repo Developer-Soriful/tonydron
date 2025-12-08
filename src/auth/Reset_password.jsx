@@ -9,8 +9,7 @@ const Reset_password = () => {
     const handleSubmit = (e) => {
         e.preventDefault();
         const formData = new FormData(e.target)
-        const allFormData = Object.fromEntries(formData);
-        console.log(allFormData);
+        Object.fromEntries(formData);
         navigate('/reset-success')
     }
 

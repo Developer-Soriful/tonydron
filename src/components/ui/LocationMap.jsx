@@ -68,7 +68,6 @@ const LocationMap = ({
 
             if (!validateGoogleMapsConfig()) {
                 console.error('Google Maps API key is not configured');
-                console.log('Current API key:', GOOGLE_MAPS_CONFIG.API_KEY);
                 return;
             }
 
@@ -80,19 +79,15 @@ const LocationMap = ({
             // Add error handling for script loading
             script.onerror = (error) => {
                 console.error('Failed to load Google Maps script:', error);
-                console.log('Script URL:', script.src);
             };
 
             script.onload = () => {
-                console.log('Google Maps script loaded successfully');
             };
 
             window.initGoogleMaps = () => {
-                console.log('initGoogleMaps callback called');
                 setIsMapLoaded(true);
             };
 
-            console.log('Loading Google Maps script:', script.src);
             document.head.appendChild(script);
         };
 
@@ -110,17 +105,16 @@ const LocationMap = ({
             center: mapCenter,
             zoom: zoom,
             zoomControl: true,
-            scrollwheel: true,
-            mapTypeControl: true,
-            streetViewControl: true,
-            fullscreenControl: true,
-            mapTypeId: window.google.maps.MapTypeId.ROADMAP
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: false,
         });
+
 
         // Initialize InfoWindow
         infoWindowRef.current = new window.google.maps.InfoWindow({
             content: '',
-            maxWidth: 300
+            maxWidth: 400
         });
 
     }, [isMapLoaded, center, zoom, enableLiveTracking, liveLocations, locations, calculateCenter]);
@@ -257,7 +251,7 @@ const LocationMap = ({
         <div className="relative w-full h-full rounded-lg overflow-hidden">
             {/* Live Indicator */}
             {enableLiveTracking && (
-                <div className="absolute top-4 left-4 z-[1000] bg-white px-3 py-1.5 rounded-md shadow-lg border border-gray-200">
+                <div className="absolute top-4 left-4 z-10 bg-white px-3 py-1.5 rounded-md shadow-lg border border-gray-200">
                     <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${isLive ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
                         <span className="text-xs font-medium text-gray-700">
@@ -271,7 +265,7 @@ const LocationMap = ({
             <div ref={mapRef} style={containerStyle}></div>
 
             {/* Control Buttons */}
-            <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">
+            <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-10">
                 <button
                     onClick={centerOnAllLocations}
                     className="bg-white text-gray-700 px-3 py-1.5 rounded-md shadow-lg text-xs font-medium hover:bg-gray-50 border border-gray-200 transition-colors"

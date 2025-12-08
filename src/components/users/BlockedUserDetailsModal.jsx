@@ -13,7 +13,6 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
             const confirmUnblock = async () => {
                 try {
                     const res = await api.post(`/blocked-accounts/${id}/unblock`);
-                    console.log(res);
                     setUnblockUser(res.success);
                     // Refresh user details after unblocking
                     const updatedUserDetails = await api.get(`/admin/users/${user.id}/details`);
@@ -28,7 +27,6 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
         }
     }
 
-    console.log(unblockUser);
     // this is for user details integration api calling place
     useEffect(() => {
         const UserApiData = async () => {
@@ -40,7 +38,6 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
 
     if (!userDetails) return <div className='flex justify-center items-center h-screen'>loading.......</div>;
 
-    console.log(userDetails);
     return (
         // Modal Overlay (Fixed position, full screen, semi-transparent background)
         <div className="fixed inset-0 backdrop-blur-lg bg-gray-300 flex justify-center items-center z-50">

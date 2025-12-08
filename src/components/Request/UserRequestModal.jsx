@@ -75,7 +75,6 @@ const StatusBadge = ({ status }) => {
 
 // Helper component for the Helpers section
 const HelpersSection = ({ helpers }) => {
-    const [userSelected, setUserSelected] = useState(null)
     const userViewDetails = (user) => {
         console.log(user);
     }
@@ -130,7 +129,6 @@ const HelpersSection = ({ helpers }) => {
 const UserRequestModal = ({ request, onClose }) => {
     // Fallback for when data is loading or missing
     if (!request) return null;
-    console.log(request);
 
     // Use mock data structure if request is present
     const {
@@ -148,7 +146,6 @@ const UserRequestModal = ({ request, onClose }) => {
     const mapPlaceholderText = location || "Location Not Found";
 
     const handleBlock = () => {
-        console.log(`Blocking user: ${helpSeeker.name} (${helpSeeker.id})`);
         alert(`User ${helpSeeker.name} has been blocked.`);
         onClose();
     };

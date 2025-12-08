@@ -7,93 +7,90 @@ export const GOOGLE_MAPS_CONFIG = {
   // 3. Create credentials -> API Key
   // 4. Restrict the API key for security (recommended)
   API_KEY: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || 'YOUR_GOOGLE_MAPS_API_KEY_HERE',
-  
+
   // Map default settings - will be set dynamically from API data
   DEFAULT_ZOOM: 13,
-  
+
   // Map styling
   MAP_STYLES: [
     {
-      featureType: "administrative",
-      elementType: "geometry",
-      stylers: [{ color: "#f5f5f5" }]
+      "featureType": "all",
+      "elementType": "labels.text",
+      "stylers": [
+        {
+          "color": "#333333"
+        }
+      ]
     },
     {
-      featureType: "administrative.land_parcel",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#6b6b6b" }]
+      "featureType": "all",
+      "elementType": "labels.text.stroke",
+      "stylers": [
+        {
+          "visibility": "off"
+        }
+      ]
     },
     {
-      featureType: "poi",
-      elementType: "geometry",
-      stylers: [{ color: "#eeeeee" }]
+      "featureType": "landscape",
+      "elementType": "all",
+      "stylers": [
+        {
+          "color": "#f5f5dc"
+        }
+      ]
     },
     {
-      featureType: "poi",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#757575" }]
+      "featureType": "road.highway",
+      "elementType": "all",
+      "stylers": [
+        {
+          "color": "#ffffff"
+        }
+      ]
     },
     {
-      featureType: "poi.park",
-      elementType: "geometry",
-      stylers: [{ color: "#e5e5e5" }]
+      "featureType": "road.highway",
+      "elementType": "geometry.stroke",
+      "stylers": [
+        {
+          "color": "#cccccc"
+        }
+      ]
     },
     {
-      featureType: "road",
-      elementType: "geometry",
-      stylers: [{ color: "#ffffff" }]
+      "featureType": "water",
+      "elementType": "all",
+      "stylers": [
+        {
+          "color": "#4fc3f7"
+        }
+      ]
     },
     {
-      featureType: "road.arterial",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#757575" }]
+      "featureType": "poi",
+      "elementType": "all",
+      "stylers": [
+        {
+          "visibility": "off"
+        }
+      ]
     },
     {
-      featureType: "road.highway",
-      elementType: "geometry",
-      stylers: [{ color: "#dadada" }]
-    },
-    {
-      featureType: "road.highway",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#616161" }]
-    },
-    {
-      featureType: "road.local",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#9e9e9e" }]
-    },
-    {
-      featureType: "transit.line",
-      elementType: "geometry",
-      stylers: [{ color: "#e5e5e5" }]
-    },
-    {
-      featureType: "transit.station",
-      elementType: "geometry",
-      stylers: [{ color: "#eeeeee" }]
-    },
-    {
-      featureType: "water",
-      elementType: "geometry",
-      stylers: [{ color: "#c9c9c9" }]
-    },
-    {
-      featureType: "water",
-      elementType: "labels.text.fill",
-      stylers: [{ color: "#9e9e9e" }]
+      "featureType": "transit",
+      "elementType": "all",
+      "stylers": [
+        {
+          "visibility": "off"
+        }
+      ]
     }
   ]
 };
 
 // Environment variable validation
 export const validateGoogleMapsConfig = () => {
-  console.log('API Key check:', {
-    configured: !!GOOGLE_MAPS_CONFIG.API_KEY,
-    isPlaceholder: GOOGLE_MAPS_CONFIG.API_KEY,
-    keyLength: GOOGLE_MAPS_CONFIG.API_KEY?.length || 0
-  });
-  
+
   if (!GOOGLE_MAPS_CONFIG.API_KEY || GOOGLE_MAPS_CONFIG.API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
     console.error(
       'Google Maps API key is not configured!\n' +

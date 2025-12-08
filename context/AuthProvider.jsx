@@ -57,8 +57,6 @@ const AuthProvider = ({ children }) => {
         try {
             // Use the axios instance directly to get full response
             const response = await api.axios.get('/admin/profile');
-            console.log('Full API response:', response);
-            console.log('Response status:', response.status);
 
             toast.dismiss(loadingToast);
 
@@ -85,7 +83,6 @@ const AuthProvider = ({ children }) => {
             showError(errorMsg);
 
             if (error.response?.status === 401) {
-                console.log('401 error - removing token');
                 localStorage.removeItem('authToken');
                 showError('Session expired. Please login again.');
             }

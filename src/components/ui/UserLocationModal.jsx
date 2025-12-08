@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { FaTimes, FaMapMarkerAlt, FaClock, FaCompass, FaUser, FaPhone, FaEnvelope } from 'react-icons/fa';
 import locationService from '../../services/locationService';
 
@@ -7,6 +7,140 @@ const UserLocationModal = ({ isOpen, onClose, user }) => {
     const [locationHistory, setLocationHistory] = useState([]);
     const [loading, setLoading] = useState(false);
     const [activeTab, setActiveTab] = useState('current');
+    const [currentAddress, setCurrentAddress] = useState('Loading address...');
+    const [mapInstance, setMapInstance] = useState(null);
+    const [mapError, setMapError] = useState(true); // Force fallback by default
+    const mapRef = useRef(null);
+
+    // Function to get address from coordinates using Google Maps Geocoding API
+    const getAddressFromCoordinates = async (lat, lng) => {
+        try {
+            // Check if API key is available
+            const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+            if (!apiKey || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+                // Fallback to OpenStreetMap Nominatim (free)
+                return await getAddressFromOSM(lat, lng);
+            }
+
+            const response = await fetch(
+                `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`
+            );
+            const data = await response.json();
+            
+            if (data.status === 'OK' && data.results && data.results.length > 0) {
+                return data.results[0].formatted_address;
+            } else if (data.status === 'REQUEST_DENIED') {
+                // Fallback to OpenStreetMap if Google Maps fails
+                return await getAddressFromOSM(lat, lng);
+            } else if (data.status === 'ZERO_RESULTS') {
+                return 'No address found for this location';
+            } else {
+                return `Geocoding failed: ${data.status}`;
+            }
+        } catch (error) {
+            console.error('Error fetching address:', error);
+            // Fallback to OpenStreetMap on error
+            return await getAddressFromOSM(lat, lng);
+        }
+    };
+
+    // OpenStreetMap Nominatim geocoding (free alternative)
+    const getAddressFromOSM = async (lat, lng) => {
+        try {
+            const response = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+            );
+            const data = await response.json();
+            
+            if (data && data.display_name) {
+                return data.display_name;
+            } else {
+                return `${lat}, ${lng}`;
+            }
+        } catch (error) {
+            console.error('Error fetching OSM address:', error);
+            return `${lat}, ${lng}`;
+        }
+    };
+
+    // Initialize map when modal opens
+    useEffect(() => {
+        if (!isOpen || !user || !mapRef.current) return;
+
+        const initializeMap = async () => {
+            // Check if API key is available
+            const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+            if (!apiKey || apiKey === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
+                console.log('Google Maps API key not configured, using fallback');
+                setMapError(true);
+                return;
+            }
+
+            // Load Google Maps script if not already loaded
+            if (!window.google || !window.google.maps) {
+                const script = document.createElement('script');
+                script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&callback=initMap`;
+                script.async = true;
+                script.defer = true;
+                
+                window.initMap = () => {
+                    createMap();
+                };
+                
+                script.onerror = () => {
+                    console.log('Failed to load Google Maps script, using fallback');
+                    setMapError(true);
+                };
+                
+                document.head.appendChild(script);
+            } else {
+                createMap();
+            }
+        };
+
+        const createMap = () => {
+            try {
+                const map = new window.google.maps.Map(mapRef.current, {
+                    center: { lat: parseFloat(user.lat), lng: parseFloat(user.lng) },
+                    zoom: 15,
+                    zoomControl: true,
+                    mapTypeControl: false,
+                    streetViewControl: false,
+                    fullscreenControl: false,
+                });
+
+                // Add marker for user location
+                const marker = new window.google.maps.Marker({
+                    position: { lat: parseFloat(user.lat), lng: parseFloat(user.lng) },
+                    map: map,
+                    title: user.name || `${user.firstName} ${user.lastName}`,
+                    icon: {
+                        path: window.google.maps.SymbolPath.CIRCLE,
+                        scale: 8,
+                        fillColor: user.isOnline ? '#10B981' : '#EF4444',
+                        fillOpacity: 1,
+                        strokeColor: '#ffffff',
+                        strokeWeight: 2,
+                    }
+                });
+
+                setMapInstance(map);
+                setMapError(false);
+            } catch (error) {
+                console.log('Error creating map, using fallback:', error);
+                setMapError(true);
+            }
+        };
+
+        initializeMap();
+    }, [isOpen, user]);
+
+    // Get address when coordinates are available
+    useEffect(() => {
+        if (user && user.lat && user.lng) {
+            getAddressFromCoordinates(user.lat, user.lng).then(setCurrentAddress);
+        }
+    }, [user]);
 
     useEffect(() => {
         if (!isOpen || !user) return;
@@ -42,7 +176,7 @@ const UserLocationModal = ({ isOpen, onClose, user }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 backdrop-blur z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
@@ -133,12 +267,10 @@ const UserLocationModal = ({ isOpen, onClose, user }) => {
                                                 <span className="text-sm text-gray-600">Longitude:</span>
                                                 <span className="text-sm font-medium">{user.lng}</span>
                                             </div>
-                                            {user.address && (
-                                                <div className="pt-2">
-                                                    <span className="text-sm text-gray-600">Address:</span>
-                                                    <p className="text-sm font-medium mt-1">{user.address}</p>
-                                                </div>
-                                            )}
+                                            <div className="pt-2">
+                                                <span className="text-sm text-gray-600">Address:</span>
+                                                <p className="text-sm font-medium mt-1 text-blue-600">{currentAddress}</p>
+                                            </div>
                                             {user.accuracy && (
                                                 <div className="flex justify-between">
                                                     <span className="text-sm text-gray-600">Accuracy:</span>
@@ -148,15 +280,43 @@ const UserLocationModal = ({ isOpen, onClose, user }) => {
                                         </div>
                                     </div>
 
-                                    {/* Mini Map Preview */}
-                                    <div className="bg-gray-100 rounded-lg h-48 flex items-center justify-center">
-                                        <div className="text-center">
-                                            <FaMapMarkerAlt className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                                            <p className="text-sm text-gray-500">Map Preview</p>
-                                            <p className="text-xs text-gray-400 mt-1">
-                                                Lat: {user.lat}, Lng: {user.lng}
-                                            </p>
-                                        </div>
+                                    {/* Interactive Google Map */}
+                                    <div className="bg-gray-100 rounded-lg overflow-hidden" style={{ height: '300px', position: 'relative' }}>
+                                        {mapError ? (
+                                            <iframe
+                                                src={`https://www.openstreetmap.org/export/embed.html?bbox=${(parseFloat(user.lng)-0.005).toFixed(6)},${(parseFloat(user.lat)-0.005).toFixed(6)},${(parseFloat(user.lng)+0.005).toFixed(6)},${(parseFloat(user.lat)+0.005).toFixed(6)}&layer=mapnik&marker=${user.lat},${user.lng}`}
+                                                style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    border: 'none',
+                                                    position: 'absolute',
+                                                    top: 0,
+                                                    left: 0
+                                                }}
+                                                title="OpenStreetMap"
+                                                allowFullScreen
+                                            />
+                                        ) : (
+                                            <div 
+                                                ref={mapRef} 
+                                                style={{ width: '100%', height: '100%' }}
+                                            />
+                                        )}
+                                        {mapError && (
+                                            <div style={{
+                                                position: 'absolute',
+                                                bottom: '8px',
+                                                left: '8px',
+                                                backgroundColor: 'white',
+                                                padding: '4px 8px',
+                                                borderRadius: '4px',
+                                                fontSize: '10px',
+                                                color: '#666',
+                                                boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                                            }}>
+                                                Powered by OpenStreetMap
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Location Stats */}

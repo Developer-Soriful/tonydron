@@ -320,7 +320,6 @@ const TablePagination = ({ totalItems, itemsPerPage, currentPage, onPageChange, 
     const startItem = (currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
-    console.log('Pagination Debug:', { totalItems, itemsPerPage, currentPage, totalPages, startItem, endItem });
 
     // Smart page number generation - show limited range
     const getPageNumbers = () => {
@@ -414,20 +413,12 @@ const Request = () => {
                 status: statusFilter !== 'All' ? statusFilter : ''
             });
 
-            console.log('API Request Params:', {
-                page: currentPage,
-                limit: itemsPerPage,
-                search: searchTerm,
-                status: statusFilter !== 'All' ? statusFilter : ''
-            });
-
             try {
                 const res = await api.get(`/requests?${params}`);
-                console.log('API Response:', res); // Debug log
                 // Handle nested response structure
                 setRequestsData(res.data || res);
             } catch (error) {
-                console.error('Error fetching requests:', error);
+                setIsLoading(false);
             } finally {
                 setIsLoading(false);
             }
@@ -468,14 +459,6 @@ const Request = () => {
     const currentRequests = requestsData?.requests || [];
     const totalItems = requestsData?.pagination?.totalItems || 0;
     const totalPages = requestsData?.pagination?.totalPages || 1;
-
-    console.log('Data Extraction Debug:', {
-        requestsData,
-        currentRequests: currentRequests.length,
-        totalItems,
-        totalPages,
-        pagination: requestsData?.pagination
-    });
 
     // Effect to reset page when filters or search change
     useEffect(() => {

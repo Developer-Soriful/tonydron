@@ -73,7 +73,6 @@ const VerifyOtp = () => {
         }
 
         // 3. Log the combined OTP (Ready to be sent to API)
-        console.log("Combined OTP:", fullOtp);
         navigate('/ongoing-otp')
     }
 

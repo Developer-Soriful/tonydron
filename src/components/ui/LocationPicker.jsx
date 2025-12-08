@@ -316,7 +316,7 @@ const LocationPicker = ({
           zoom={location ? 15 : GOOGLE_MAPS_CONFIG.DEFAULT_ZOOM}
           onLoad={onMapLoad}
           options={{
-            styles: GOOGLE_MAPS_CONFIG.MAP_STYLES,
+            styles: [], // Empty styles array to force default
             zoomControl: true,
             mapTypeControl: false,
             streetViewControl: false,

@@ -69,7 +69,6 @@ const BlockAccount = () => {
                     totalItems: 0,
                     totalPages: 0
                 });
-                console.log(res);
             } catch (error) {
                 console.error('Error fetching blocked accounts:', error);
                 setUserDetails([]);

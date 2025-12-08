@@ -89,12 +89,9 @@ const AdminProfilePage = () => {
                 confirmPassword: confirmNewPassword,
             };
 
-            console.log('Sending password change request with data:', requestData);
 
             const response = await api.post('/admin/change-password', requestData);
 
-            console.log('Password change response:', response);
-            console.log(response)
             toast.success('Password changed successfully!');
 
             // Reset form
@@ -149,7 +146,6 @@ const AdminProfilePage = () => {
 
     const performLogout = async () => {
         const res = await logout();
-        console.log(res)
         // Navigate to login after logout completes
         navigate('/login');
     };
@@ -165,15 +161,12 @@ const AdminProfilePage = () => {
 
     const handleEditFormChange = (e) => {
         e.preventDefault()
-        console.log('Input change triggered:', e.target.name, e.target.value);
         const { name, value } = e.target;
         setEditForm(prev => {
-            console.log('Previous state:', prev);
             const newState = {
                 ...prev,
                 [name]: value
             };
-            console.log('New state:', newState);
             return newState;
         });
     };
@@ -209,7 +202,6 @@ const AdminProfilePage = () => {
     const EditProfileModal = memo(() => {
         if (!showEditModal) return null;
 
-        console.log('EditProfileModal rendering with editForm:', editForm);
 
         return (
             <div className="fixed inset-0 backdrop-blur-2xl bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">

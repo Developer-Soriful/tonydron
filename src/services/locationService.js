@@ -387,7 +387,6 @@ class LocationService {
             };
 
             this.wsConnection.onclose = () => {
-                console.log('WebSocket connection closed, falling back to polling');
                 this.startLiveTracking(); // Fallback to polling
             };
         } catch (error) {

@@ -131,7 +131,6 @@ const Users = () => {
             try {
                 const res = await api.get("/admin/users")
                 setUsersData(res)
-                console.log('Initial load:', res)
             } catch (error) {
                 console.error('Error fetching initial users:', error);
             } finally {
@@ -161,7 +160,6 @@ const Users = () => {
             try {
                 const res = await api.get(`/admin/users?${params}`);
                 setUsersData(res);
-                console.log('Filtered/paginated data:', res);
             } catch (error) {
                 console.error('Error fetching users:', error);
             } finally {
@@ -220,7 +218,6 @@ const Users = () => {
 
 
     // --- Render ---
-    console.log(usersData)
     return (
         <div>
             <div className="pb-6 flex justify-between">

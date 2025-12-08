@@ -9,7 +9,6 @@ const Forget = () => {
         const formData = new FormData(e.target)
         const allFormData = Object.fromEntries(formData);
         const response = api.post('/admin/auth/forgot-password', allFormData)
-        console.log(response)
         navigate('/sent-otp')
     }
     return (

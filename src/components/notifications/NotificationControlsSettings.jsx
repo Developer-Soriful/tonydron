@@ -2,7 +2,6 @@ import { FaBell } from 'react-icons/fa';
 
 const NotificationControlsSettings = ({ isGlobalEnabled, setIsGlobalEnabled }) => {
     const onToggle = () => setIsGlobalEnabled(!isGlobalEnabled);
-    console.log(isGlobalEnabled);
     return (
         <div className="notification_controls flex justify-between items-center">
             <div className="flex items-center space-x-4">
