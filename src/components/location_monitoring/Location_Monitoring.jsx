@@ -13,6 +13,8 @@ import api from '../../services/api';
 const Location_Monitoring = () => {
     // this is for location monitoring state 
     const [summaryData, setSummaryData] = useState([]);
+    // this is for recent location state 
+    const [recentLocationData, setRecentLocationData] = useState([]);
     const summaryIcons = [
         { Icon: LuUsers, text: 'Online Users', iconBgColor: 'bg-[#fcecec]', iconColor: 'text-[#D93A3A]' },
         { Icon: BiQuestionMark, text: 'Help Seeker', iconBgColor: 'bg-[#fff9da]', iconColor: 'text-[#CA8B06]' },
@@ -21,10 +23,10 @@ const Location_Monitoring = () => {
     ];
 
     const recentLocations = [
-        { Icon: LuUsers, name: 'John Doe', timeAgo: '2 mins ago', status: 'Active', iconBgColor: 'bg-[#FEF9C3]', iconColor: 'text-[#CA8A04]' },
-        { Icon: GoShieldCheck, name: 'Jane Doe', timeAgo: '5 mins ago', status: 'Active', iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
-        { Icon: LuUsers, name: 'Alice', timeAgo: '10 mins ago', status: 'Active', iconBgColor: 'bg-[#FEF9C3]', iconColor: 'text-[#CA8A04]' },
-        { Icon: GoShieldCheck, name: 'Bob', timeAgo: '15 mins ago', status: 'Active', iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
+        { Icon: LuUsers, iconBgColor: 'bg-[#FEF9C3]', iconColor: 'text-[#CA8A04]' },
+        { Icon: GoShieldCheck, iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
+        { Icon: LuUsers, iconBgColor: 'bg-[#FEF9C3]', iconColor: 'text-[#CA8A04]' },
+        { Icon: GoShieldCheck, iconBgColor: 'bg-[#DBEAFE]', iconColor: 'text-[#2563EB]' },
     ];
 
     const filterOptions = [{ value: 'All', label: 'All' }];
@@ -35,7 +37,7 @@ const Location_Monitoring = () => {
         const SummaryData = async () => {
             try {
                 const res = await api.get('/location-monitoring/summary');
-                console.log('API Response:', res); // Debug log
+                // console.log('API Response:', res); // Debug log
                 setSummaryData(res);
             } catch (error) {
                 console.error('Error fetching summary data:', error);
@@ -45,13 +47,29 @@ const Location_Monitoring = () => {
     }, []);
     const summarySentData = Object.values(summaryData);
     const finalSummaryData = summarySentData.map((item, index) => ({
-        value: item, 
+        value: item,
         text: summaryIcons[index].text,
         Icon: summaryIcons[index].Icon,
         iconBgColor: summaryIcons[index].iconBgColor,
         iconColor: summaryIcons[index].iconColor,
     }));
-    console.log('finalSummaryData:', finalSummaryData);
+    // console.log('finalSummaryData:', finalSummaryData);
+
+    // this is for recent location 
+    useEffect(() => {
+        const recentData = async () => {
+            const res = await api.get('/location-monitoring/recent')
+            setRecentLocationData(res.recentLocations);
+        }
+        recentData();
+    }, [])
+    const ReccentData = recentLocationData.map((item, index) => ({
+        value: item,
+        Icon: recentLocations[index].Icon,
+        iconBgColor: recentLocations[index].iconBgColor,
+        iconColor: recentLocations[index].iconColor,
+    }))
+    console.log('ReccentData:', ReccentData);
     return (
         <div className="min-h-screen">
             {/* Header */}
@@ -82,9 +100,20 @@ const Location_Monitoring = () => {
 
                     <Card title="Recent Locations">
                         <div className="flex flex-col gap-3">
-                            {recentLocations.map((item, index) => (
-                                <LocationListItem key={index} {...item} />
-                            ))}
+                            {recentLocationData.map((item, index) => {
+                                const iconConfig = recentLocations[index % recentLocations.length];
+                                return (
+                                    <LocationListItem 
+                                        key={index} 
+                                        item={{
+                                            ...item,
+                                            Icon: iconConfig.Icon,
+                                            iconBgColor: iconConfig.iconBgColor,
+                                            iconColor: iconConfig.iconColor
+                                        }} 
+                                    />
+                                );
+                            })}
                         </div>
                     </Card>
                 </div>
