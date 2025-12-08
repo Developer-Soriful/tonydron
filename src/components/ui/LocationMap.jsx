@@ -68,18 +68,31 @@ const LocationMap = ({
 
             if (!validateGoogleMapsConfig()) {
                 console.error('Google Maps API key is not configured');
+                console.log('Current API key:', GOOGLE_MAPS_CONFIG.API_KEY);
                 return;
             }
 
             const script = document.createElement('script');
-            script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_CONFIG.API_KEY}&libraries=geometry&callback=initGoogleMaps`;
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_CONFIG.API_KEY}&callback=initGoogleMaps`;
             script.async = true;
             script.defer = true;
 
+            // Add error handling for script loading
+            script.onerror = (error) => {
+                console.error('Failed to load Google Maps script:', error);
+                console.log('Script URL:', script.src);
+            };
+
+            script.onload = () => {
+                console.log('Google Maps script loaded successfully');
+            };
+
             window.initGoogleMaps = () => {
+                console.log('initGoogleMaps callback called');
                 setIsMapLoaded(true);
             };
 
+            console.log('Loading Google Maps script:', script.src);
             document.head.appendChild(script);
         };
 
@@ -188,11 +201,11 @@ const LocationMap = ({
     // Show info window for a location
     const showInfoWindow = (location, marker) => {
         // Handle different status properties
-        const isOnline = location.isOnline || 
-                        location.status === 'Active' || 
-                        location.activeStatus === 'Online' ||
-                        location.accountStatus === 'Active';
-                        
+        const isOnline = location.isOnline ||
+            location.status === 'Active' ||
+            location.activeStatus === 'Online' ||
+            location.accountStatus === 'Active';
+
         const content = `
             <div class="p-3 min-w-[200px]">
                 <h3 class="font-semibold text-sm mb-1">

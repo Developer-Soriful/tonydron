@@ -88,6 +88,12 @@ export const GOOGLE_MAPS_CONFIG = {
 
 // Environment variable validation
 export const validateGoogleMapsConfig = () => {
+  console.log('API Key check:', {
+    configured: !!GOOGLE_MAPS_CONFIG.API_KEY,
+    isPlaceholder: GOOGLE_MAPS_CONFIG.API_KEY,
+    keyLength: GOOGLE_MAPS_CONFIG.API_KEY?.length || 0
+  });
+  
   if (!GOOGLE_MAPS_CONFIG.API_KEY || GOOGLE_MAPS_CONFIG.API_KEY === 'YOUR_GOOGLE_MAPS_API_KEY_HERE') {
     console.error(
       'Google Maps API key is not configured!\n' +
