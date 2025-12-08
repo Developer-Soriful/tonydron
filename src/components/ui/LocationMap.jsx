@@ -1,53 +1,278 @@
 // LocationMap.jsx
-import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
+import { useState, useEffect, useCallback, useRef } from 'react';
+import locationService from '../../services/locationService';
+import { GOOGLE_MAPS_CONFIG, validateGoogleMapsConfig } from '../../config/googleMaps';
 
 // Map container style
 const containerStyle = {
     width: '100%',
-    height: '628px', // fixed height, can be adjusted
+    height: '628px',
 };
 
-// Default map center
-const DEFAULT_CENTER = { lat: 51.505, lng: -0.09 };
-const DEFAULT_ZOOM = 12;
+// Default zoom level
+const DEFAULT_ZOOM = 15;
 
-// Dummy locations
-const DUMMY_LOCATIONS = [
-    { id: "1", lat: 51.516, lng: -0.11, name: "Trafalgar Square Base" },
-    { id: "2", lat: 51.52, lng: -0.09, name: "Camden Town Node" },
-    { id: "3", lat: 51.498, lng: -0.15, name: "Victoria Operations" },
-    { id: "4", lat: 51.505, lng: -0.02, name: "Greenwich Control" },
-    { id: "5", lat: 51.50, lng: -0.1, name: "London Eye Viewpoint" },
-];
+// Custom marker styles
+const createCustomMarkerIcon = (isOnline) => {
+    return {
+        path: window.google?.maps?.SymbolPath?.CIRCLE,
+        scale: 8,
+        fillColor: isOnline ? '#10B981' : '#EF4444',
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 3,
+        anchor: new window.google.maps.Point(0, 0)
+    };
+};
 
-const LocationMap = ({ locations = DUMMY_LOCATIONS, center = DEFAULT_CENTER, zoom = DEFAULT_ZOOM }) => {
-    // Load Google Maps API (replace with your API key)
-    const { isLoaded } = useJsApiLoader({
-        googleMapsApiKey: "AIzaSyDvNVrqjBre9DHez6fesWsvmCCKVhv8rYo",
-    });
+const LocationMap = ({
+    locations = [],
+    center = null, // Will be calculated from locations if not provided
+    zoom = DEFAULT_ZOOM,
+    enableLiveTracking = false,
+    onUserClick = null
+}) => {
+    const mapRef = useRef(null);
+    const mapInstanceRef = useRef(null);
+    const markersRef = useRef(new Map());
+    const infoWindowRef = useRef(null);
+    const [liveLocations, setLiveLocations] = useState([]);
+    const [isLive, setIsLive] = useState(false);
+    const [isMapLoaded, setIsMapLoaded] = useState(false);
 
-    if (!isLoaded) return <div>Loading Map...</div>;
+    // Calculate dynamic center from locations
+    const calculateCenter = useCallback((locationsData) => {
+        if (!locationsData || locationsData.length === 0) {
+            return { lat: 23.7808, lng: 90.4076 }; // Default to Bangladesh
+        }
+
+        if (locationsData.length === 1) {
+            return { lat: locationsData[0].lat, lng: locationsData[0].lng };
+        }
+
+        // Calculate center of multiple locations
+        const bounds = new window.google.maps.LatLngBounds();
+        locationsData.forEach(location => {
+            bounds.extend({ lat: location.lat, lng: location.lng });
+        });
+        return bounds.getCenter().toJSON();
+    }, []);
+
+    // Load Google Maps API
+    useEffect(() => {
+        const loadGoogleMaps = () => {
+            if (window.google && window.google.maps) {
+                setIsMapLoaded(true);
+                return;
+            }
+
+            if (!validateGoogleMapsConfig()) {
+                console.error('Google Maps API key is not configured');
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_CONFIG.API_KEY}&libraries=geometry&callback=initGoogleMaps`;
+            script.async = true;
+            script.defer = true;
+
+            window.initGoogleMaps = () => {
+                setIsMapLoaded(true);
+            };
+
+            document.head.appendChild(script);
+        };
+
+        loadGoogleMaps();
+    }, []);
+
+    // Initialize map
+    useEffect(() => {
+        if (!isMapLoaded || !mapRef.current || mapInstanceRef.current) return;
+
+        const allLocations = enableLiveTracking ? liveLocations : locations;
+        const mapCenter = center || calculateCenter(allLocations);
+
+        mapInstanceRef.current = new window.google.maps.Map(mapRef.current, {
+            center: mapCenter,
+            zoom: zoom,
+            zoomControl: true,
+            scrollwheel: true,
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: true,
+            styles: GOOGLE_MAPS_CONFIG.MAP_STYLES
+        });
+
+        // Initialize InfoWindow
+        infoWindowRef.current = new window.google.maps.InfoWindow({
+            content: '',
+            maxWidth: 300
+        });
+
+    }, [isMapLoaded, center, zoom, enableLiveTracking, liveLocations, locations, calculateCenter]);
+
+    // Subscribe to live location updates
+    useEffect(() => {
+        if (!enableLiveTracking) return;
+
+        const unsubscribe = locationService.subscribe((locations) => {
+            setLiveLocations(locations);
+        });
+
+        locationService.startLiveTracking();
+        setIsLive(true);
+
+        return () => {
+            unsubscribe();
+            locationService.stopLiveTracking();
+        };
+    }, [enableLiveTracking]);
+
+    // Update markers when locations change
+    useEffect(() => {
+        if (!mapInstanceRef.current) return;
+
+        const allLocations = enableLiveTracking ? liveLocations : locations;
+
+        // Clear existing markers
+        markersRef.current.forEach(marker => marker.setMap(null));
+        markersRef.current.clear();
+
+        // Add new markers
+        allLocations.forEach(location => {
+            const isLiveUser = enableLiveTracking && location.userId;
+            const position = { lat: location.lat, lng: location.lng };
+
+            const marker = new window.google.maps.Marker({
+                position: position,
+                map: mapInstanceRef.current,
+                title: location.name || `${location.firstName} ${location.lastName}`,
+                icon: isLiveUser ? createCustomMarkerIcon(location.isOnline) : undefined,
+                animation: isLiveUser && location.isOnline ? window.google.maps.Animation.DROP : null
+            });
+
+            // Add click listener
+            marker.addListener('click', () => {
+                if (onUserClick) {
+                    onUserClick(location);
+                } else {
+                    showInfoWindow(location, marker);
+                }
+            });
+
+            markersRef.current.set(location.id || location.userId, marker);
+        });
+
+        // Auto-fit bounds if there are multiple locations
+        if (allLocations.length > 1) {
+            const bounds = new window.google.maps.LatLngBounds();
+            allLocations.forEach(location => {
+                bounds.extend({ lat: location.lat, lng: location.lng });
+            });
+            mapInstanceRef.current.fitBounds(bounds);
+        } else if (allLocations.length === 1) {
+            // Center on single location with proper zoom
+            const singleLocation = allLocations[0];
+            // Add small delay to ensure map is ready
+            setTimeout(() => {
+                if (mapInstanceRef.current) {
+                    mapInstanceRef.current.setCenter({ lat: singleLocation.lat, lng: singleLocation.lng });
+                    mapInstanceRef.current.setZoom(15); // Set appropriate zoom level
+                }
+            }, 200);
+        }
+
+    }, [liveLocations, locations, enableLiveTracking, onUserClick]);
+
+    // Show info window for a location
+    const showInfoWindow = (location, marker) => {
+        const content = `
+            <div class="p-3 min-w-[200px]">
+                <h3 class="font-semibold text-sm mb-1">
+                    ${location.name || `${location.firstName} ${location.lastName}`}
+                </h3>
+                <p class="text-xs text-gray-600 mb-1">
+                    Status: <span class="font-medium ${location.isOnline ? 'text-green-600' : 'text-red-600'}">
+                        ${location.isOnline ? 'Online' : 'Offline'}
+                    </span>
+                </p>
+                ${location.lastUpdated ? `
+                    <p class="text-xs text-gray-500">
+                        Last seen: ${new Date(location.lastUpdated).toLocaleTimeString()}
+                    </p>
+                ` : ''}
+                ${location.address ? `
+                    <p class="text-xs text-gray-600 mt-1">${location.address}</p>
+                ` : ''}
+            </div>
+        `;
+
+        infoWindowRef.current.setContent(content);
+        infoWindowRef.current.open(mapInstanceRef.current, marker);
+    };
+
+    // Center map on all live locations
+    const centerOnAllLocations = useCallback(() => {
+        if (!mapInstanceRef.current || liveLocations.length === 0) return;
+
+        const bounds = new window.google.maps.LatLngBounds();
+        liveLocations.forEach(location => {
+            bounds.extend({ lat: location.lat, lng: location.lng });
+        });
+        mapInstanceRef.current.fitBounds(bounds);
+    }, [liveLocations]);
+
+    if (!isMapLoaded) {
+        return (
+            <div className="flex items-center justify-center h-full bg-gray-100">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                    <p className="text-sm text-gray-600">Loading Map...</p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="relative w-full h-full rounded-lg overflow-hidden">
-            <GoogleMap
-                mapContainerStyle={containerStyle}
-                center={center}
-                zoom={zoom}
-                options={{ zoomControl: true, scrollwheel: true }}
-            >
-                {locations.map((loc) => (
-                    <Marker
-                        key={loc.id}
-                        position={{ lat: loc.lat, lng: loc.lng }}
-                        title={loc.name}
-                    />
-                ))}
-            </GoogleMap>
+            {/* Live Indicator */}
+            {enableLiveTracking && (
+                <div className="absolute top-4 left-4 z-[1000] bg-white px-3 py-1.5 rounded-md shadow-lg border border-gray-200">
+                    <div className="flex items-center gap-2">
+                        <div className={`w-2 h-2 rounded-full ${isLive ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+                        <span className="text-xs font-medium text-gray-700">
+                            {isLive ? 'Live Tracking' : 'Offline'}
+                        </span>
+                    </div>
+                </div>
+            )}
 
-            <button className="absolute bottom-4 right-4 bg-white text-gray-700 px-3 py-1.5 rounded-md shadow-lg z-[1000] text-xs font-medium hover:bg-gray-50 border border-gray-200">
-                View Full Map
-            </button>
+            {/* Map Container */}
+            <div ref={mapRef} style={containerStyle}></div>
+
+            {/* Control Buttons */}
+            <div className="absolute bottom-4 right-4 flex flex-col gap-2 z-[1000]">
+                <button
+                    onClick={centerOnAllLocations}
+                    className="bg-white text-gray-700 px-3 py-1.5 rounded-md shadow-lg text-xs font-medium hover:bg-gray-50 border border-gray-200 transition-colors"
+                >
+                    Fit All
+                </button>
+                <button
+                    onClick={() => {
+                        if (mapInstanceRef.current) {
+                            const allLocations = enableLiveTracking ? liveLocations : locations;
+                            const resetCenter = center || calculateCenter(allLocations);
+                            mapInstanceRef.current.setCenter(resetCenter);
+                            mapInstanceRef.current.setZoom(zoom);
+                        }
+                    }}
+                    className="bg-white text-gray-700 px-3 py-1.5 rounded-md shadow-lg text-xs font-medium hover:bg-gray-50 border border-gray-200 transition-colors"
+                >
+                    Reset View
+                </button>
+            </div>
         </div>
     );
 };

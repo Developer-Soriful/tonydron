@@ -223,7 +223,15 @@ const UserRequestModal = ({ request, onClose }) => {
                         <h3 className="text-sm text-[#333C4A] font-medium">Current Location</h3>
                         <div className="location">
                             {/* this is the live location */}
-                            <LocationMap />
+                            <LocationMap 
+                                locations={location && location.lat && location.lng ? [{
+                                    lat: location.lat,
+                                    lng: location.lng,
+                                    name: helpSeeker?.name || 'Help Seeker',
+                                    address: location.address || location,
+                                    isOnline: true
+                                }] : []}
+                            />
                         </div>
                     </div>
                 </div>

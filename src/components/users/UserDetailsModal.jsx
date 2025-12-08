@@ -146,7 +146,15 @@ const UserDetailsModal = ({ user, onClose }) => {
                             <h4 className="text-[13.6px] text-[#1F2937] font-medium mb-2">Current Location</h4>
 
                             <div className="relative h-64 rounded-lg overflow-hidden">
-                                <LocationMap />
+                                <LocationMap 
+                                    locations={userDetails.location ? [{
+                                        lat: userDetails.location.lat,
+                                        lng: userDetails.location.lng,
+                                        name: userDetails.name,
+                                        address: userDetails.location.address,
+                                        isOnline: userDetails.status === 'Active'
+                                    }] : []}
+                                />
                             </div>
                         </div>
 
@@ -190,7 +198,7 @@ const UserDetailsModal = ({ user, onClose }) => {
 
                 {/* Footer Actions */}
                 <div className={`flex justify-between pt-4 space-x-3 mt-4`}>
-                    <button disabled={blockUser} onClick={() => handleBlockUser(userDetails.id)} className={`block_btn transition text-[13.6px]${blockUser ? 'bg-gray-300 text-gray-500 cursor-pointer ' : 'hover:bg-red-200 text-[#991B1B] cursor-not-allowed'}`} disabled={blockUser}>{blockUser ? 'User Blocked' : 'Block User'}</button>
+                    <button disabled={blockUser} onClick={() => handleBlockUser(userDetails.id)} className={`block_btn transition text-[13.6px]${blockUser ? 'bg-gray-300 text-gray-500 cursor-pointer ' : 'hover:bg-red-200 text-[#991B1B] cursor-not-allowed'}`}>{blockUser ? 'User Blocked' : 'Block User'}</button>
                     <button onClick={onClose} className="close_btn hover:bg-yellow-600 transition text-[13.6px] text-[#1F2937] cursor-pointer">Close</button>
                 </div>
             </div>

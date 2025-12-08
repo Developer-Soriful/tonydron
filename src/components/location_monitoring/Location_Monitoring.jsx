@@ -3,18 +3,25 @@ import Card from '../ui/Card';
 import SummaryCardItem from '../ui/SummaryCardItem';
 import LocationListItem from '../ui/LocationListItem';
 import LocationMap from '../ui/LocationMap';
+import UserLocationModal from '../ui/UserLocationModal';
 import { LuUsers } from 'react-icons/lu';
 import { BiQuestionMark } from 'react-icons/bi';
 import { GoShieldCheck } from 'react-icons/go';
 import { FaHandshake } from 'react-icons/fa6';
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
+import locationService from '../../services/locationService';
 
 const Location_Monitoring = () => {
     // this is for location monitoring state 
     const [summaryData, setSummaryData] = useState([]);
     // this is for recent location state 
     const [recentLocationData, setRecentLocationData] = useState([]);
+    // Live location states
+    const [liveLocations, setLiveLocations] = useState([]);
+    const [isLiveTrackingEnabled, setIsLiveTrackingEnabled] = useState(true);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
     const summaryIcons = [
         { Icon: LuUsers, text: 'Online Users', iconBgColor: 'bg-[#fcecec]', iconColor: 'text-[#D93A3A]' },
         { Icon: BiQuestionMark, text: 'Help Seeker', iconBgColor: 'bg-[#fff9da]', iconColor: 'text-[#CA8B06]' },
@@ -63,6 +70,33 @@ const Location_Monitoring = () => {
         }
         recentData();
     }, [])
+
+    // Subscribe to live location updates
+    useEffect(() => {
+        if (!isLiveTrackingEnabled) return;
+
+        const unsubscribe = locationService.subscribe((locations) => {
+            setLiveLocations(locations);
+        });
+
+        locationService.startLiveTracking();
+
+        return () => {
+            unsubscribe();
+            locationService.stopLiveTracking();
+        };
+    }, [isLiveTrackingEnabled]);
+
+    // Handle user click from map or list
+    const handleUserClick = (user) => {
+        setSelectedUser(user);
+        setIsModalOpen(true);
+    };
+
+    // Toggle live tracking
+    const toggleLiveTracking = () => {
+        setIsLiveTrackingEnabled(!isLiveTrackingEnabled);
+    };
     const ReccentData = recentLocationData.map((item, index) => ({
         value: item,
         Icon: recentLocations[index].Icon,
@@ -76,6 +110,22 @@ const Location_Monitoring = () => {
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-[20px] font-bold text-[#1F2937]">Location Management</h1>
                 <div className="flex space-x-4">
+                    {/* Live Tracking Toggle */}
+                    <div className="flex items-center space-x-2">
+                        <button
+                            onClick={toggleLiveTracking}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                                isLiveTrackingEnabled
+                                    ? 'bg-green-100 text-green-700 border border-green-300'
+                                    : 'bg-gray-100 text-gray-700 border border-gray-300'
+                            }`}
+                        >
+                            <div className="flex items-center gap-2">
+                                <div className={`w-2 h-2 rounded-full ${isLiveTrackingEnabled ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+                                {isLiveTrackingEnabled ? 'Live Tracking On' : 'Live Tracking Off'}
+                            </div>
+                        </button>
+                    </div>
                     <Dropdown label="Role" options={filterOptions} selectedValue="All" />
                     <Dropdown label="Range" options={filterOptions} selectedValue="All" />
                 </div>
@@ -86,7 +136,10 @@ const Location_Monitoring = () => {
                 {/* Map Column */}
                 <div className="md:col-span-2">
                     <Card className="p-0 h-full">
-                        <LocationMap />
+                        <LocationMap
+                            enableLiveTracking={isLiveTrackingEnabled}
+                            onUserClick={handleUserClick}
+                        />
                     </Card>
                 </div>
 
@@ -100,24 +153,64 @@ const Location_Monitoring = () => {
 
                     <Card title="Recent Locations">
                         <div className="flex flex-col gap-3">
-                            {recentLocationData.map((item, index) => {
-                                const iconConfig = recentLocations[index % recentLocations.length];
-                                return (
-                                    <LocationListItem 
-                                        key={index} 
-                                        item={{
-                                            ...item,
-                                            Icon: iconConfig.Icon,
-                                            iconBgColor: iconConfig.iconBgColor,
-                                            iconColor: iconConfig.iconColor
-                                        }} 
-                                    />
-                                );
-                            })}
+                            {/* Show live locations if tracking is enabled */}
+                            {isLiveTrackingEnabled && liveLocations.length > 0 ? (
+                                liveLocations.slice(0, 5).map((user, index) => {
+                                    const iconConfig = recentLocations[index % recentLocations.length];
+                                    return (
+                                        <div 
+                                            key={user.userId} 
+                                            className="cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors"
+                                            onClick={() => handleUserClick(user)}
+                                        >
+                                            <LocationListItem 
+                                                item={{
+                                                    ...user,
+                                                    name: user.name,
+                                                    timeAgo: user.timeAgo,
+                                                    status: user.status,
+                                                    Icon: iconConfig.Icon,
+                                                    iconBgColor: iconConfig.iconBgColor,
+                                                    iconColor: iconConfig.iconColor
+                                                }} 
+                                            />
+                                        </div>
+                                    );
+                                })
+                            ) : (
+                                /* Fallback to recent location data */
+                                recentLocationData.map((item, index) => {
+                                    const iconConfig = recentLocations[index % recentLocations.length];
+                                    return (
+                                        <div 
+                                            key={index} 
+                                            className="cursor-pointer hover:bg-gray-50 rounded-lg p-2 transition-colors"
+                                            onClick={() => handleUserClick(item)}
+                                        >
+                                            <LocationListItem 
+                                                key={index} 
+                                                item={{
+                                                    ...item,
+                                                    Icon: iconConfig.Icon,
+                                                    iconBgColor: iconConfig.iconBgColor,
+                                                    iconColor: iconConfig.iconColor
+                                                }} 
+                                            />
+                                        </div>
+                                    );
+                                })
+                            )}
                         </div>
                     </Card>
                 </div>
             </div>
+
+            {/* User Location Details Modal */}
+            <UserLocationModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                user={selectedUser}
+            />
         </div>
     );
 };

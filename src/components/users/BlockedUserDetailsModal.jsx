@@ -145,7 +145,15 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
                             <h4 className="text-[13.6px] text-[#1F2937] font-medium mb-2">Current Location</h4>
 
                             <div className="relative h-64 rounded-lg overflow-hidden">
-                                <LocationMap />
+                                <LocationMap 
+                                    locations={userDetails.location ? [{
+                                        lat: userDetails.location.lat,
+                                        lng: userDetails.location.lng,
+                                        name: userDetails.name,
+                                        address: userDetails.location.address,
+                                        isOnline: userDetails.status === 'Active'
+                                    }] : []}
+                                />
                             </div>
                         </div>
 
