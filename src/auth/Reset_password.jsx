@@ -8,30 +8,30 @@ const Reset_password = () => {
     const navigate = useNavigate()
     const { state } = useLocation();
     const { email, reset_token } = state || {};
-    
+
     // this is for handle submit function
     const handleSubmit = async (e) => {
         e.preventDefault();
         const formData = new FormData(e.target);
         const allFormData = Object.fromEntries(formData);
-        
+
         // Basic validation
         if (!allFormData.newPassword || !allFormData.confirmPassword) {
             alert('Please fill in all fields');
             return;
         }
-        
+
         if (allFormData.newPassword !== allFormData.confirmPassword) {
             alert('Passwords do not match');
             return;
         }
-        
+
         if (!email || !reset_token) {
             alert('Missing required information. Please start the process again.');
             navigate('/forget');
             return;
         }
-        
+
         try {
             const response = await api.post('/admin/auth/reset-password', {
                 email: email,
@@ -39,12 +39,12 @@ const Reset_password = () => {
                 newPassword: allFormData.newPassword,
                 confirmPassword: allFormData.confirmPassword
             });
-            
+
             console.log('Password reset successfully:', response);
             navigate('/reset-success');
         } catch (error) {
             console.error('Password reset error:', error);
-            
+
             if (error.response?.status === 400) {
                 alert('Invalid passwords or reset token. Please check and try again.');
             } else if (error.response?.status === 404) {
