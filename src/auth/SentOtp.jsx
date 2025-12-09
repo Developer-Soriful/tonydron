@@ -1,15 +1,21 @@
 import { useEffect } from "react";
-import { Link, useNavigate } from "react-router"
+import { Link, useNavigate, useLocation } from "react-router"
 
 const SendOtp = () => {
     // this is navigate 
     const navigate = useNavigate()
+    const { state } = useLocation();
+    const email = state?.email;
+    
     useEffect(() => {
         const timer = setTimeout(() => {
-            navigate('/verify-otp', { replace: true })
+            navigate('/verify-otp', { 
+                replace: true,
+                state: { email: email }
+            })
         }, 2000);
         return () => clearTimeout(timer);
-    }, [navigate]);
+    }, [navigate, email]);
     return (
         <div className="min-h-screen flex justify-center items-center">
             <div className='auth_layout flex flex-col  justify-center items-center'>

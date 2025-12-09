@@ -1,6 +1,7 @@
 import { LuSearch } from "react-icons/lu"
 import { useNavigate } from "react-router"
 import { useState, useEffect } from "react"
+import { useAuth } from "../../context/AuthProvider"
 
 const NavBar = () => {
     const navigate = useNavigate()
@@ -42,10 +43,13 @@ const NavBar = () => {
     const [unreadCount, setUnreadCount] = useState(2)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState(null)
-    
+
     const handleNavigate = () => navigate('/account')
     const toggleNotifications = () => setShowNotifications(!showNotifications)
-    
+
+    // this is for user 
+    const {user} = useAuth()
+
     // Mock API calls (replace with real API when needed)
     const fetchNotifications = async () => {
         setIsLoading(true)
@@ -55,33 +59,33 @@ const NavBar = () => {
             setIsLoading(false)
         }, 500)
     }
-    
+
     const fetchUnreadCount = () => {
         const count = notifications.filter(n => !n.isRead).length
         setUnreadCount(count)
     }
-    
+
     // Notification actions
     const handleMarkAsRead = (id) => {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n))
         fetchUnreadCount()
     }
-    
+
     const handleMarkAllAsRead = () => {
         setNotifications(prev => prev.map(n => ({ ...n, isRead: true })))
         setUnreadCount(0)
     }
-    
+
     const handleDeleteNotification = (id) => {
         setNotifications(prev => prev.filter(n => n.id !== id))
         fetchUnreadCount()
     }
-    
+
     // Update unread count when notifications change
     useEffect(() => {
         fetchUnreadCount()
     }, [notifications])
-    
+
     // Utility functions
     const getNotificationIcon = (type) => {
         const icons = {
@@ -92,7 +96,7 @@ const NavBar = () => {
         }
         return <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" dangerouslySetInnerHTML={{ __html: icons[type] || icons.help_request }} />
     }
-    
+
     const getNotificationColor = (type) => {
         const colors = {
             help_request: 'bg-blue-100 text-blue-600',
@@ -102,7 +106,7 @@ const NavBar = () => {
         }
         return colors[type] || 'bg-gray-100 text-gray-600'
     }
-    
+
     const formatTimeAgo = (timestamp) => {
         const diff = Math.floor((new Date() - new Date(timestamp)) / 60000)
         if (diff < 1) return 'Just now'
@@ -110,6 +114,7 @@ const NavBar = () => {
         if (diff < 1440) return `${Math.floor(diff / 60)} hour${Math.floor(diff / 60) > 1 ? 's' : ''} ago`
         return `${Math.floor(diff / 1440)} day${Math.floor(diff / 1440) > 1 ? 's' : ''} ago`
     }
+
     return (
         <div className="header_layout flex justify-between items-center">
             {/* this is header left */}
@@ -117,10 +122,10 @@ const NavBar = () => {
             {/* this is header right bar*/}
             <div className="flex justify-center items-center gap-4">
                 {/* this is search bar */}
-                <div className="relative ">
+                {/* <div className="relative ">
                     <LuSearch className="absolute top-[13px] left-4" />
                     <input className="focus:outline-none header_search_bar" type="text" placeholder="Search..." />
-                </div>
+                </div> */}
                 {/* this is for notification */}
                 <div className="flex justify-center items-center  gap-4 pr-4">
                     <div onClick={toggleNotifications} className="cursor-pointer hover:bg-amber-50 rounded-full h-[42px] w-[42px] flex justify-center items-center relative">
@@ -142,122 +147,122 @@ const NavBar = () => {
                                 <path d="M9.85938 8.25C11.5162 8.25 12.8594 6.90685 12.8594 5.25C12.8594 3.59315 11.5162 2.25 9.85938 2.25C8.20252 2.25 6.85938 3.59315 6.85938 5.25C6.85938 6.90685 8.20252 8.25 9.85938 8.25Z" stroke="#333C4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
                         </div>
-                        <p>Admin User</p>
+                        <p>{user.name}</p>
                     </div>
                 </div>
             </div>
-        
-        {/* Notification Modal */}
-        {showNotifications && (
-            <div className="fixed inset-0 backdrop-blur-lg bg-opacity-50 z-50 flex justify-end">
-                <div className="bg-white w-96 h-full shadow-xl overflow-y-auto">
-                    <div className="p-6 border-b border-gray-200">
-                        <div className="flex justify-between items-center">
-                            <h2 className="text-xl font-semibold text-gray-800">Notifications</h2>
-                            <button 
-                                onClick={toggleNotifications}
-                                className="text-gray-500 hover:text-gray-700 text-2xl leading-none cursor-pointer"
-                            >
-                                ×   
-                            </button>
-                        </div>
-                        {unreadCount > 0 && (
-                            <button 
-                                onClick={handleMarkAllAsRead}
-                                className="mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium"
-                            >
-                                Mark all as read
-                            </button>
-                        )}
-                    </div>
-                    
-                    <div className="p-4">
-                        {isLoading && (
-                            <div className="flex justify-center items-center py-8">
-                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                            </div>
-                        )}
-                        
-                        {error && (
-                            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
-                                <p className="text-sm">{error}</p>
-                                <button 
-                                    onClick={fetchNotifications}
-                                    className="text-sm underline mt-2"
+
+            {/* Notification Modal */}
+            {showNotifications && (
+                <div className="fixed inset-0 backdrop-blur-lg bg-opacity-50 z-50 flex justify-end">
+                    <div className="bg-white w-96 h-full shadow-xl overflow-y-auto">
+                        <div className="p-6 border-b border-gray-200">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-xl font-semibold text-gray-800">Notifications</h2>
+                                <button
+                                    onClick={toggleNotifications}
+                                    className="text-gray-500 hover:text-gray-700 text-2xl leading-none cursor-pointer"
                                 >
-                                    Try again
+                                    ×
                                 </button>
                             </div>
-                        )}
-                        
-                        {!isLoading && !error && notifications.length === 0 && (
-                            <div className="text-center py-8">
-                                <div className="bg-gray-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                                    <svg className="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                                        <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z"/>
-                                    </svg>
+                            {unreadCount > 0 && (
+                                <button
+                                    onClick={handleMarkAllAsRead}
+                                    className="mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium"
+                                >
+                                    Mark all as read
+                                </button>
+                            )}
+                        </div>
+
+                        <div className="p-4">
+                            {isLoading && (
+                                <div className="flex justify-center items-center py-8">
+                                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
                                 </div>
-                                <p className="text-gray-500 text-sm">No notifications yet</p>
-                                <p className="text-gray-400 text-xs mt-1">We'll notify you when something new arrives</p>
-                            </div>
-                        )}
-                        
-                        {!isLoading && !error && notifications.length > 0 && (
-                            <div className="space-y-3">
-                                {notifications.map((notification) => (
-                                    <div 
-                                        key={notification.id} 
-                                        className={`notification_table_data relative ${!notification.isRead ? 'bg-blue-50 border-blue-200' : ''}`}
+                            )}
+
+                            {error && (
+                                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">
+                                    <p className="text-sm">{error}</p>
+                                    <button
+                                        onClick={fetchNotifications}
+                                        className="text-sm underline mt-2"
                                     >
-                                        <div className="flex items-start gap-3">
-                                            <div className={`p-2 rounded-full ${getNotificationColor(notification.type)}`}>
-                                                {getNotificationIcon(notification.type)}
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-sm font-medium text-gray-900">{notification.title}</p>
-                                                <p className="text-xs text-gray-500 mt-1">{notification.message}</p>
-                                                <p className="text-xs text-gray-400 mt-2">{formatTimeAgo(notification.createdAt)}</p>
-                                            </div>
-                                            <div className="flex flex-col items-end gap-2">
-                                                {!notification.isRead && (
-                                                    <span className="new_notification text-xs">New</span>
-                                                )}
-                                                <button 
-                                                    onClick={() => handleDeleteNotification(notification.id)}
-                                                    className="text-gray-400 hover:text-red-500 text-xs"
-                                                    title="Delete notification"
-                                                >
-                                                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd"/>
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        {!notification.isRead && (
-                                            <button 
-                                                onClick={() => handleMarkAsRead(notification.id)}
-                                                className="absolute bottom-2 right-2 text-xs text-blue-600 hover:text-blue-800"
-                                            >
-                                                Mark as read
-                                            </button>
-                                        )}
+                                        Try again
+                                    </button>
+                                </div>
+                            )}
+
+                            {!isLoading && !error && notifications.length === 0 && (
+                                <div className="text-center py-8">
+                                    <div className="bg-gray-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <svg className="w-8 h-8 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z" />
+                                        </svg>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                        
-                        {!isLoading && !error && notifications.length > 0 && (
-                            <div className="mt-6 pt-4 border-t border-gray-200">
-                                <button className="w-full text-center text-sm text-blue-600 hover:text-blue-800 font-medium">
-                                    View all notifications
-                                </button>
-                            </div>
-                        )}
+                                    <p className="text-gray-500 text-sm">No notifications yet</p>
+                                    <p className="text-gray-400 text-xs mt-1">We'll notify you when something new arrives</p>
+                                </div>
+                            )}
+
+                            {!isLoading && !error && notifications.length > 0 && (
+                                <div className="space-y-3">
+                                    {notifications.map((notification) => (
+                                        <div
+                                            key={notification.id}
+                                            className={`notification_table_data relative ${!notification.isRead ? 'bg-blue-50 border-blue-200' : ''}`}
+                                        >
+                                            <div className="flex items-start gap-3">
+                                                <div className={`p-2 rounded-full ${getNotificationColor(notification.type)}`}>
+                                                    {getNotificationIcon(notification.type)}
+                                                </div>
+                                                <div className="flex-1">
+                                                    <p className="text-sm font-medium text-gray-900">{notification.title}</p>
+                                                    <p className="text-xs text-gray-500 mt-1">{notification.message}</p>
+                                                    <p className="text-xs text-gray-400 mt-2">{formatTimeAgo(notification.createdAt)}</p>
+                                                </div>
+                                                <div className="flex flex-col items-end gap-2">
+                                                    {!notification.isRead && (
+                                                        <span className="new_notification text-xs">New</span>
+                                                    )}
+                                                    <button
+                                                        onClick={() => handleDeleteNotification(notification.id)}
+                                                        className="text-gray-400 hover:text-red-500 text-xs"
+                                                        title="Delete notification"
+                                                    >
+                                                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            {!notification.isRead && (
+                                                <button
+                                                    onClick={() => handleMarkAsRead(notification.id)}
+                                                    className="absolute bottom-2 right-2 text-xs text-blue-600 hover:text-blue-800"
+                                                >
+                                                    Mark as read
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {!isLoading && !error && notifications.length > 0 && (
+                                <div className="mt-6 pt-4 border-t border-gray-200">
+                                    <button className="w-full text-center text-sm text-blue-600 hover:text-blue-800 font-medium">
+                                        View all notifications
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
-        )}
-    </div>
+            )}
+        </div>
     )
 }
 

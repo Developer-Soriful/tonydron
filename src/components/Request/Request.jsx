@@ -409,8 +409,6 @@ const Request = () => {
             const params = new URLSearchParams({
                 page: currentPage,
                 limit: itemsPerPage,
-                search: searchTerm,
-                status: statusFilter !== 'All' ? statusFilter : ''
             });
 
             try {
@@ -425,7 +423,33 @@ const Request = () => {
         };
 
         RequestData();
-    }, [currentPage, searchTerm, statusFilter]);
+    }, [currentPage]);
+
+    // Separate effect for search and status filtering
+    useEffect(() => {
+        const RequestData = async () => {
+            setIsLoading(true);
+            const params = new URLSearchParams({
+                search: searchTerm,
+                status: statusFilter != 'All' ? statusFilter : '',
+                page: 1, // Always start from page 1 when searching/filtering
+                limit: itemsPerPage,
+            });
+
+            try {
+                const res = await api.get(`/requests?${params}`);
+                // Handle nested response structure
+                setRequestsData(res.data || res);
+                setCurrentPage(1); // Reset to page 1 after getting new filtered results
+            } catch (error) {
+                setIsLoading(false);
+            } finally {
+                setIsLoading(false);
+            }
+        };
+
+        RequestData();
+    }, [searchTerm, statusFilter]);
 
     // Refresh function for instant data update after deletion
     const refreshRequests = async () => {
@@ -433,8 +457,6 @@ const Request = () => {
         const params = new URLSearchParams({
             page: currentPage,
             limit: itemsPerPage,
-            search: searchTerm,
-            status: statusFilter !== 'All' ? statusFilter : ''
         });
 
         try {
@@ -460,10 +482,6 @@ const Request = () => {
     const totalItems = requestsData?.pagination?.totalItems || 0;
     const totalPages = requestsData?.pagination?.totalPages || 1;
 
-    // Effect to reset page when filters or search change
-    useEffect(() => {
-        setCurrentPage(1); // Reset to first page when search/filters change
-    }, [searchTerm, statusFilter]);
 
     return (
         <div>

@@ -4,13 +4,20 @@ import api from "../services/api";
 const Forget = () => {
     const navigate = useNavigate()
     // this is for handle submit function
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        const formData = new FormData(e.target)
+        const formData = new FormData(e.target);
         const allFormData = Object.fromEntries(formData);
-        const response = api.post('/admin/auth/forgot-password', allFormData)
-        navigate('/sent-otp')
-    }
+
+        const response = await api.post('/admin/auth/forgot-password', allFormData);
+        console.log(response)
+        navigate('/sent-otp', {
+            state: {
+                email: allFormData.email
+            }
+        });
+    };
+
     return (
         <div className="min-h-screen flex justify-center items-center">
             <div className='auth_layout flex flex-col  justify-center items-center'>
@@ -117,7 +124,7 @@ const Forget = () => {
                         </div>
                         {/* this is for login submmiting button --> login btn */}
                         <button type="submit" className="login_btn text-[#333C4A] text-sm cursor-pointer">
-                            Login
+                            Submit
                         </button>
                         {/* this is for trems and control part */}
                         <div className="flex justify-between items-center w-full">

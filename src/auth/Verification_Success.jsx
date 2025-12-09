@@ -1,6 +1,9 @@
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 const Verification_Success = () => {
+    const { state } = useLocation();
+    const { email, reset_token } = state || {};
+
     return (
         <div className="min-h-screen flex justify-center items-center">
             <div className='auth_layout flex flex-col  justify-center items-center'>
@@ -22,7 +25,11 @@ const Verification_Success = () => {
                 <div className="w-full">
                     <div className="w-full flex flex-col gap-5">
                         {/* this is for login submmiting button --> login btn */}
-                        <Link to={'/reset-password'} className="login_btn text-[#333C4A] text-sm cursor-pointer">
+                        <Link
+                            to={'/reset-password'}
+                            state={{ email, reset_token }}
+                            className="login_btn text-[#333C4A] text-sm cursor-pointer"
+                        >
                             Go to Password Reset
                         </Link>
                     </div>

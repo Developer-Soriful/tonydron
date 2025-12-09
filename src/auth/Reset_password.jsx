@@ -1,16 +1,60 @@
 import { useState } from "react"
-import { useNavigate } from "react-router"
+import { useNavigate, useLocation } from "react-router"
+import api from "../services/api"
 
 const Reset_password = () => {
     const [showNewPassword, setShowNewPassword] = useState(false)
     const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     const navigate = useNavigate()
+    const { state } = useLocation();
+    const { email, reset_token } = state || {};
+    
     // this is for handle submit function
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        const formData = new FormData(e.target)
-        Object.fromEntries(formData);
-        navigate('/reset-success')
+        const formData = new FormData(e.target);
+        const allFormData = Object.fromEntries(formData);
+        
+        // Basic validation
+        if (!allFormData.newPassword || !allFormData.confirmPassword) {
+            alert('Please fill in all fields');
+            return;
+        }
+        
+        if (allFormData.newPassword !== allFormData.confirmPassword) {
+            alert('Passwords do not match');
+            return;
+        }
+        
+        if (!email || !reset_token) {
+            alert('Missing required information. Please start the process again.');
+            navigate('/forget');
+            return;
+        }
+        
+        try {
+            const response = await api.post('/admin/auth/reset-password', {
+                email: email,
+                reset_token: reset_token,
+                newPassword: allFormData.newPassword,
+                confirmPassword: allFormData.confirmPassword
+            });
+            
+            console.log('Password reset successfully:', response);
+            navigate('/reset-success');
+        } catch (error) {
+            console.error('Password reset error:', error);
+            
+            if (error.response?.status === 400) {
+                alert('Invalid passwords or reset token. Please check and try again.');
+            } else if (error.response?.status === 404) {
+                alert('Email not found or reset token invalid. Please start the process again.');
+            } else if (error.response?.status === 410) {
+                alert('Reset token has expired. Please request a new OTP.');
+            } else {
+                alert('An error occurred. Please try again later.');
+            }
+        }
     }
 
     // Toggle functions

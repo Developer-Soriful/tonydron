@@ -1,7 +1,9 @@
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import React, { useState } from 'react';
+import api from "../services/api";
+import { toast } from "react-toastify";
 
-const OTP_LENGTH = 6;
+const OTP_LENGTH = 5;
 // Create an array of refs for the 6 input boxes
 const inputRefs = Array(OTP_LENGTH).fill(0).map(() => React.createRef());
 
@@ -21,18 +23,20 @@ const OtpInputBox = ({ index, onChange, value, ref }) => (
             }
         }}
         className="
-            w-10 h-10 md:w-12 md:h-12 
-            text-center text-xl font-bold 
-            border border-gray-300 
-            rounded-lg 
-            focus:outline-none focus:ring-2 focus:ring-yellow-500 
-            text-gray-900
-        "
+                w-10 h-10 md:w-12 md:h-12 
+                text-center text-xl font-bold 
+                border border-gray-300 
+                rounded-lg 
+                focus:outline-none focus:ring-2 focus:ring-yellow-500 
+                text-gray-900
+            "
     />
 );
 
 
 const VerifyOtp = () => {
+    const { state } = useLocation();
+    const email = state?.email;
     const navigate = useNavigate();
     // State to hold the value of all 6 OTP digits
     const [otpValues, setOtpValues] = useState(Array(OTP_LENGTH).fill(''));
@@ -59,21 +63,51 @@ const VerifyOtp = () => {
     };
 
     // Submits the combined OTP
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-
-        // 1. Combine the 6 digits into a single string
         const fullOtp = otpValues.join('');
 
-        // 2. Simple Validation Check
         if (fullOtp.length !== OTP_LENGTH) {
             console.error("Please enter the complete OTP.");
             alert("Please enter the complete OTP.");
             return;
         }
 
-        // 3. Log the combined OTP (Ready to be sent to API)
-        navigate('/ongoing-otp')
+        if (!email) {
+            console.error("Email is missing. Please go back and enter your email.");
+            alert("Email is missing. Please go back and enter your email.");
+            navigate('/forget');
+            return;
+        }
+
+        try {
+            const res = await api.post('/admin/auth/verify-otp', { email: email, otp: fullOtp });
+            console.log('OTP verified successfully:', res);
+
+            // Check if the response indicates success before navigating
+            if (res.success) {
+                toast.success('OTP verified successfully');
+                navigate('/ongoing-otp', {
+                    state: { 
+                        email: email, 
+                        reset_token: res.reset_token 
+                    }
+                });
+            }
+        } catch (error) {
+            console.error('OTP verification error:', error);
+
+            // Handle different error scenarios
+            if (error.response?.status === 400) {
+                alert('Invalid OTP or email. Please check and try again.');
+            } else if (error.response?.status === 404) {
+                alert('Email not found. Please check your email address.');
+            } else if (error.response?.status === 410) {
+                alert('OTP has expired. Please request a new OTP.');
+            } else {
+                alert('An error occurred. Please try again later.');
+            }
+        }
     }
 
     // Function to navigate back

@@ -156,8 +156,8 @@ const Login = () => {
                         {/* this is for trems and control part */}
                         <div className="flex justify-between items-center">
                             <div className="flex items-center gap-2">
-                                <input type="checkbox" required name="" id="" />
-                                <span className="text-[12px] text-[#4B5563]">Terms and Conditions</span>
+                                <input type="checkbox" name="" id="" />
+                                <span className="text-[12px] text-[#4B5563]">Remember me</span>
                             </div>
                             <Link to={'/forget'} className="text-[#2563EB] text-[12px]">Forget Password ?</Link>
                         </div>
