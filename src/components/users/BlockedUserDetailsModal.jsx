@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import LocationMap from '../ui/LocationMap';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import LoadingSpinner from '../ui/LoadingSpinner';
 
 const BlockedUserDetailsModal = ({ user, onClose }) => {
     const [userDetails, setUserDetails] = useState(null);
     const [unblockUser, setUnblockUser] = useState(false);
-    
+
     // this is for handle unblock user
     const handleUnblockUser = (id) => {
         if (window.confirm('Are you sure you want to unblock this user?')) {
@@ -36,7 +37,7 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
         UserApiData();
     }, [user]);
 
-    if (!userDetails) return <div className='flex justify-center items-center h-screen'>loading.......</div>;
+    if (!userDetails) return <LoadingSpinner />;
 
     return (
         // Modal Overlay (Fixed position, full screen, semi-transparent background)
@@ -142,7 +143,7 @@ const BlockedUserDetailsModal = ({ user, onClose }) => {
                             <h4 className="text-[13.6px] text-[#1F2937] font-medium mb-2">Current Location</h4>
 
                             <div className="relative h-64 rounded-lg overflow-hidden">
-                                <LocationMap 
+                                <LocationMap
                                     locations={userDetails.location ? [{
                                         lat: userDetails.location.lat,
                                         lng: userDetails.location.lng,

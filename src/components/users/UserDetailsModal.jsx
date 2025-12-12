@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import LocationMap from '../ui/LocationMap';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
+import LoadingSpinner from '../ui/LoadingSpinner';
 
 const UserDetailsModal = ({ user, onClose }) => {
     // this is for state
@@ -36,8 +37,7 @@ const UserDetailsModal = ({ user, onClose }) => {
         UserApiData()
     }, [user])
 
-    if (!userDetails) return <div className='flex justify-center items-center h-screen'>loading.......</div>;
-
+    if (!userDetails) return <LoadingSpinner />
     return (
         // Modal Overlay (Fixed position, full screen, semi-transparent background)
         <div className="fixed inset-0 backdrop-blur-lg bg-gray-300 flex justify-center items-center z-50 ">
@@ -143,7 +143,7 @@ const UserDetailsModal = ({ user, onClose }) => {
                             <h4 className="text-[13.6px] text-[#1F2937] font-medium mb-2">Current Location</h4>
 
                             <div className="relative h-64 rounded-lg overflow-hidden">
-                                <LocationMap 
+                                <LocationMap
                                     locations={userDetails.location ? [{
                                         lat: userDetails.location.lat,
                                         lng: userDetails.location.lng,
